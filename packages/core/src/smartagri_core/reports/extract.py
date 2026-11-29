@@ -25,6 +25,7 @@ KIND_TITLES = {
     "simulation.case_study.ifogsim_eeg": "iFogSim EEG case study (validation)",
     "simulation.single_run": "Single simulation run",
     "simulation.dag_comparison": "DAG scheduling comparison",
+    "simulation.sweep": "Parameter sweep",
 }
 
 
@@ -591,6 +592,112 @@ def _mean(v: Any) -> float | None:
     if isinstance(v, dict):
         return v.get("mean")
     return v if isinstance(v, (int, float)) else None
+
+
+# --- parameter sweeps ---------------------------------------------------------------------------------
+
+
+@extractor("simulation.sweep")
+def sweep(r: dict[str, Any]) -> Report:
+    values: list[str] = r["values"]
+    algs: list[str] = r["algorithms"]
+    ref = r["summary"].get("reference")
+    info = r["metric_info"]
+    p = r["params"]
+    param = r["parameter"]
+    xs = [float(v) for v in values] if r.get("numeric_values") else list(range(len(values)))
+    nm = r.get("names") or {}
+
+    def name(a: str) -> str:
+        return nm.get(a, a)
+
+    target = "scenario setting" if r["target"] == "scenario" else "placement parameter"
+    summary = [
+        f"Sweep of the {target} {param} over {', '.join(values)}: {len(algs)} algorithms, {p['replications']} seeded "
+        f"workloads per value (scenario {p.get('stress', 'none')}, {p.get('duration_s')} simulated seconds, "
+        f"intensity {p.get('intensity')}). All algorithms saw the same workloads at each value."
+    ]
+    if r["target"] == "placement":
+        used = [name(a) for a in algs if r["applies"].get(a)]
+        summary.append(
+            f"The value of {param} was passed to: {', '.join(used) or 'none'}; the other algorithms were "
+            "run unchanged at every value."
+        )
+    if ref:
+        summary.append(
+            f"At each value every other algorithm was compared with {ref} by a paired Wilcoxon test "
+            "(Holm-corrected over the comparisons at that value) with A12."
+        )
+    tables: list[Table] = []
+    figures: list[Figure] = []
+    for m in r["metrics"]:
+        cols = [Column(param, kind="text")] + [Column(name(a), info[m][1], "ci") for a in algs]
+        rows = []
+        for v in values:
+            row: list[Any] = [v]
+            for a in algs:
+                mark = ""
+                if ref and a != ref and r.get("tests"):
+                    t = next((x for x in r["tests"][v][m]["rows"] if x["other"] == a), None)
+                    mark = _mark(t["outcome"] if t else None)
+                row.append(summary_to_ci(r["table"][v][a][m], mark))
+            rows.append(row)
+        tables.append(
+            Table(
+                f"sweep_{m}",
+                f"{info[m][0]} against {param} (mean ± 95% CI).",
+                cols,
+                rows,
+                notes=(
+                    f"▼: {ref} significantly better than this algorithm at that value; ▲: this "
+                    f"algorithm significantly better than {ref}."
+                )
+                if ref
+                else "",
+            )
+        )
+        figures.append(
+            Figure(
+                f"sweep_{m}",
+                f"{info[m][0]} against {param} (mean, 95% CI band).",
+                "lines",
+                xlabel=param,
+                ylabel=f"{info[m][0]} ({info[m][1]})" if info[m][1] else info[m][0],
+                labels=values if not r.get("numeric_values") else [],
+                series=[
+                    Series(
+                        a,
+                        xs,
+                        [r["table"][v][a][m]["mean"] for v in values],
+                        [r["table"][v][a][m]["ci_low"] for v in values],
+                        [r["table"][v][a][m]["ci_high"] for v in values],
+                        emphasis=a == ref,
+                    )
+                    for a in algs
+                ],
+            )
+        )
+    rt = r["runtime_s"]
+    tables.append(
+        Table(
+            "runtime",
+            "Simulator wall-clock time per run (seconds) on the machine that ran the sweep.",
+            [Column(param, kind="text"), Column("Tasks per run", decimals=0)] + [Column(a, "s", "ci") for a in algs],
+            [[v, r["tasks_per_run"].get(v)] + [summary_to_ci(rt[v][a]) for a in algs] for v in values],
+        )
+    )
+    figures.append(
+        Figure(
+            "sweep_runtime",
+            f"Simulator wall-clock time per run against {param}.",
+            "lines",
+            xlabel=param,
+            ylabel="Run time (s)",
+            labels=values if not r.get("numeric_values") else [],
+            series=[Series(a, xs, [rt[v][a]["mean"] for v in values], emphasis=a == ref) for a in algs],
+        )
+    )
+    return Report(KIND_TITLES["simulation.sweep"], f"{param}: {', '.join(values)}", "", summary, tables, figures)
 
 
 # --- anything else ------------------------------------------------------------------------------------

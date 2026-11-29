@@ -1,0 +1,26 @@
+{
+  "stress": "cloud_disconnection",
+  "farms": 4,
+  "gateways_per_farm": 2,
+  "edge_per_farm": 1,
+  "fog_nodes": 2,
+  "cloud_nodes": 1,
+  "duration_s": 1200.0,
+  "intensity": 60.0,
+  "window_s": 5.0,
+  "mtbf_edge_s": 0.0,
+  "mtbf_fog_s": 0.0,
+  "mttr_s": 300.0,
+  "wan_bandwidth_mbps": 50.0,
+  "wan_latency_ms": 100.0,
+  "algorithms": [
+    "aura",
+    "mct",
+    "edge_ward"
+  ],
+  "traced_tasks": 200,
+  "bins": 120,
+  "gantt_start_s": null,
+  "gantt_width_s": 120.0,
+  "seed": 1
+}

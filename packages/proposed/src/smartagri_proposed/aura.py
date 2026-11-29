@@ -181,12 +181,8 @@ class Aura(Placement):
         rate = (view.failures_seen(node) + t0 / self.p.prior_mtbf_s) / (view.now + t0)
         return math.exp(-rate * max(span, 0.0))
 
-    def place(self, task: Task, view: ClusterView):
-        self._observe(task, view)
-        nodes = view.eligible(task)
-        if not nodes:
-            return None
-        self.log["tier1"] += 1
+    def _scored(self, task: Task, view: ClusterView, nodes: list) -> tuple[float, list]:
+        """Tier-1 score of every eligible node (no side effects): (deadline, rows sorted best first)."""
         now = view.now
         deadline = self._deadline(task)
         w = VALUE_WEIGHT.get(task.priority, 1.0)
@@ -210,8 +206,32 @@ class Aura(Placement):
         for n, finish, p, energy, cost in rows:
             v = value(task, finish, deadline)
             score = p * v - alpha * w * energy / e_max - beta * w * cost / c_max
-            scored.append((score, -finish, n.id, n, finish, p, v))
+            scored.append(
+                (
+                    score,
+                    -finish,
+                    n.id,
+                    n,
+                    finish,
+                    p,
+                    v,
+                    energy,
+                    cost,
+                    alpha * w * energy / e_max,
+                    beta * w * cost / c_max,
+                )
+            )
         scored.sort(key=lambda r: (-r[0], -r[1], r[2]))
+        return deadline, scored
+
+    def place(self, task: Task, view: ClusterView):
+        self._observe(task, view)
+        nodes = view.eligible(task)
+        if not nodes:
+            return None
+        self.log["tier1"] += 1
+        now = view.now
+        deadline, scored = self._scored(task, view, nodes)
         best = scored[0]
         if best[4] > deadline:
             self.log["late_at_decision"] += 1
@@ -227,6 +247,31 @@ class Aura(Placement):
                 self.log["replicated"] += 1
                 return [best[2], others[0][2]]
         return best[2]
+
+    criterion = "highest Tier-1 score: success probability × decision value − energy penalty − cost penalty"
+    batch_criterion = "Tier 2: NSGA-II over the window's strategic tasks on capacity not reserved for urgent work"
+
+    def candidates(self, task: Task, view: ClusterView) -> list[dict[str, Any]]:
+        """The Tier-1 table behind a decision, for the decision trace (no side effects)."""
+        nodes = view.eligible(task)
+        if not nodes:
+            return []
+        deadline, scored = self._scored(task, view, nodes)
+        now = view.now
+        return [
+            {
+                "node": r[2],
+                "layer": str(r[3].layer),
+                "score": r[0],
+                "finish_in_s": r[4] - now,
+                "success_probability": r[5],
+                "value": r[6],
+                "energy_penalty": r[9],
+                "cost_penalty": r[10],
+                "deadline_in_s": deadline - now,
+            }
+            for r in scored
+        ]
 
     @staticmethod
     def _explain(task: Task, deadline: float, top: list, now: float) -> dict[str, Any]:

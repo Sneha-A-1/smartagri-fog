@@ -714,3 +714,125 @@ def xai_global(r: dict[str, Any]) -> Report:
             )
         )
     return Report(KIND_TITLES["xai.global"], r.get("title", ""), "", summary, tables, figures, caveats=_caveats(r))
+
+
+# --- decision trace ------------------------------------------------------------------------------------------
+
+KIND_TITLES["simulation.trace"] = "Decision trace and resource timeline"
+
+_TRACE_METRICS = [
+    ("deadline_success_rate", "Deadlines met (%)", 1),
+    ("urgent_deadline_success_rate", "Urgent deadlines met (%)", 1),
+    ("mean_response_s", "Mean response (s)", 3),
+    ("p95_response_s", "95th pct response (s)", 3),
+    ("energy_dynamic_j", "Dynamic energy (J)", 0),
+]
+
+
+@extractor("simulation.trace")
+def simulation_trace(r: dict[str, Any]) -> Report:
+    names = r["names"]
+    algs = r["algorithms"]
+    p = r["params"]
+    summary = [
+        f"One simulated run per algorithm on the same generated workload: scenario {p['stress']}, {p['farms']} farms, "
+        f"{p['fog_nodes']} fog nodes, intensity {p['intensity']}, {p['duration_s']:.0f} s, seed {p['seed']}. "
+        "A single run per algorithm shows behaviour, not statistics; use a comparison or sweep for that.",
+    ]
+    for a in algs:
+        s = r["runs"][a]["decision_summary"]
+        if s.get("chose_fastest_share") is not None:
+            summary.append(
+                f"{names[a]}: chose the node with the earliest estimated delivery in "
+                f"{100 * s['chose_fastest_share']:.0f}% of {s['online']} traced online decisions; "
+                f"by that estimate, {100 * (s['late_at_decision_share'] or 0):.0f}% were expected to miss the "
+                "freshness bound when made."
+                + (
+                    f" The estimate was off by a median of {s['median_estimate_error_s']:+.2f} s against the actual "
+                    f"response ({s['estimate_checked']} tasks; positive means the estimate was pessimistic)."
+                    if s.get("median_estimate_error_s") is not None
+                    else ""
+                )
+            )
+    tables = [
+        Table(
+            "metrics",
+            "Results of the traced runs (single runs).",
+            [Column("Algorithm", kind="text")] + [Column(lbl, decimals=d) for _, lbl, d in _TRACE_METRICS],
+            [[names[a]] + [r["runs"][a]["metrics"].get(k) for k, _, _ in _TRACE_METRICS] for a in algs],
+        ),
+        Table(
+            "decisions",
+            "Traced decisions per algorithm.",
+            [
+                Column("Algorithm", kind="text"),
+                Column("Traced tasks", decimals=0),
+                Column("Online decisions", decimals=0),
+                Column("Batch decisions", decimals=0),
+                Column("Chose earliest estimate", "%", decimals=1),
+                Column("Estimated late at decision", "%", decimals=1),
+                Column("Median estimate error", "s", decimals=2),
+                Column("Deadline met", "%", decimals=1),
+            ],
+            [
+                [
+                    names[a],
+                    s["traced"],
+                    s["online"],
+                    s["batch"],
+                    None if s["chose_fastest_share"] is None else 100 * s["chose_fastest_share"],
+                    None if s["late_at_decision_share"] is None else 100 * s["late_at_decision_share"],
+                    s.get("median_estimate_error_s"),
+                    None if s["deadline_met_share"] is None else 100 * s["deadline_met_share"],
+                ]
+                for a in algs
+                for s in [r["runs"][a]["decision_summary"]]
+            ],
+        ),
+    ]
+    c = r.get("comparison")
+    if c:
+        cnt = c["counts"]
+        tables.append(
+            Table(
+                "outcomes",
+                f"Deadline outcome of the same {c['tasks']} traced tasks under {names[c['a']]} and {names[c['b']]}.",
+                [Column("Outcome", kind="text"), Column("Tasks", decimals=0)],
+                [
+                    ["Met by both", cnt["both"]],
+                    [f"Met only by {names[c['a']]}", cnt["only_a"]],
+                    [f"Met only by {names[c['b']]}", cnt["only_b"]],
+                    ["Missed by both", cnt["neither"]],
+                ],
+            )
+        )
+    first = r["runs"][algs[0]]["timeline"]
+    t = [round((i + 0.5) * first["bin_s"], 2) for i in range(len(first["nodes"][0]["util"]))] if first["nodes"] else []
+    figures = []
+    for a in algs[:2]:
+        tl = r["runs"][a]["timeline"]
+        layers: dict[str, list[list[float]]] = {}
+        for n in tl["nodes"]:
+            layers.setdefault(n["layer"], []).append(n["util"])
+        figures.append(
+            Figure(
+                f"util_{a}",
+                f"Mean utilisation per layer over time under {names[a]}.",
+                "lines",
+                xlabel="Time (s)",
+                ylabel="Utilisation",
+                series=[
+                    Series(layer, t, [float(sum(v) / len(v)) for v in zip(*rows, strict=True)])
+                    for layer, rows in layers.items()
+                ],
+            )
+        )
+    return Report(
+        KIND_TITLES["simulation.trace"],
+        ", ".join(names[a] for a in algs),
+        "",
+        summary,
+        tables,
+        figures,
+        caveats=r.get("notes", []),
+    )

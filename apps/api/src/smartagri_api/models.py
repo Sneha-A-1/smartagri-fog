@@ -319,3 +319,31 @@ class Dataset(TimestampMixin, Base):
     sha256: Mapped[str] = mapped_column(String(64), default="")
     project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class MlModel(TimestampMixin, Base):
+    """A saved model version from an ML lab run.
+
+    The fitted model itself is not stored (no pickles to load): the version keeps the dataset's SHA-256, the lab
+    parameters and the seed, and is re-trained on demand, which reproduces the same model.
+    """
+
+    __tablename__ = "ml_models"
+    __table_args__ = (UniqueConstraint("name", "version", name="uq_ml_models_name_version"),)
+    name: Mapped[str] = mapped_column(String(200), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    description: Mapped[str] = mapped_column(Text, default="")
+    model_key: Mapped[str] = mapped_column(String(80))
+    model_name: Mapped[str] = mapped_column(String(200), default="")
+    task: Mapped[str] = mapped_column(String(20))
+    target: Mapped[str] = mapped_column(String(200))
+    features: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # ML lab parameters, without the file path
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # cross-validated summaries for this model
+    classes: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    dataset_sha256: Mapped[str] = mapped_column(String(64), default="")
+    data_origin: Mapped[str] = mapped_column(String(12), default="real")
+    dataset_id: Mapped[str | None] = mapped_column(ForeignKey("datasets.id", ondelete="SET NULL"), nullable=True)
+    job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

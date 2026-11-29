@@ -15,27 +15,14 @@ _OPTIMIZERS = [
     ("ppo", "Proximal Policy Optimization", 4, "Policy-gradient learned scheduling policy (Stable-Baselines3)."),
 ]
 
+# Implemented in smartagri_core.ml: decision tree, random forest, SVM, k-NN, naive Bayes (and more), every clustering
+# algorithm, and Isolation Forest / LOF / One-Class SVM. These still need their libraries or deep learning:
 _CLASSIFIERS = [
-    ("decision_tree", "Decision Tree"),
-    ("random_forest", "Random Forest"),
-    ("svm", "Support Vector Machine"),
-    ("knn", "K-Nearest Neighbours"),
-    ("naive_bayes", "Naive Bayes"),
     ("xgboost", "XGBoost"),
     ("lightgbm", "LightGBM"),
 ]
 
-_CLUSTERING = [
-    ("kmeans", "K-Means"),
-    ("dbscan", "DBSCAN"),
-    ("hierarchical", "Hierarchical Clustering"),
-    ("fuzzy_cmeans", "Fuzzy C-Means"),
-]
-
 _ANOMALY = [
-    ("isolation_forest", "Isolation Forest", 3),
-    ("lof", "Local Outlier Factor", 3),
-    ("one_class_svm", "One-Class SVM", 3),
     ("autoencoder_anomaly", "Autoencoder", 6),
 ]
 
@@ -66,16 +53,6 @@ for key, name in _CLASSIFIERS:
         name=name,
         phase=6,
         summary=f"{name} classifier for crop, soil and health classification.",
-        layers=[F, C],
-    )
-
-for key, name in _CLUSTERING:
-    declare(
-        kind=PluginKind.CLUSTERING,
-        key=key,
-        name=name,
-        phase=6,
-        summary=f"{name} for grouping fields, sensors or readings.",
         layers=[F, C],
     )
 

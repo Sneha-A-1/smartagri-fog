@@ -46,6 +46,7 @@ class PluginKind(StrEnum):
     DEEP_MODEL = "deep_model"
     DATA_GENERATOR = "data_generator"
     DATA_SOURCE = "data_source"
+    ANALYSIS = "analysis"
 
 
 class EmptyParams(BaseModel):

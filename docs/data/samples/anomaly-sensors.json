@@ -1,0 +1,17 @@
+{
+  "source": {
+    "path": "docs/data/samples/synthetic-crop-suitability.csv",
+    "origin": "synthetic",
+    "name": "Synthetic crop suitability (sample)"
+  },
+  "features": [
+    "temperature_c",
+    "humidity_pct",
+    "rainfall_mm",
+    "soil_moisture_pct"
+  ],
+  "label_column": "sensor_fault",
+  "contamination": 0.05,
+  "runs": 10,
+  "seed": 1
+}

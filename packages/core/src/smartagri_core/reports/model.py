@@ -132,6 +132,6 @@ def fmt_ci(c: CI, decimals: int | None = None) -> str:
 
 
 def summary_to_ci(s: dict[str, Any] | None, mark: str = "") -> CI:
-    if not s:
+    if not s or s.get("mean") is None or (isinstance(s.get("mean"), float) and math.isnan(s["mean"])):
         return CI(None)
     return CI(s.get("mean"), s.get("half_width"), mark)

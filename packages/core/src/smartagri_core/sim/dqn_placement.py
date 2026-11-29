@@ -266,6 +266,8 @@ def trained_policy(
     phase=4,
 )
 class DQNPlacement(Placement):
+    criterion = "the highest learned Q-value (Deep Q-Network trained on simulated workloads)"
+
     def __init__(self, params: DQNParams | None = None) -> None:
         self.p = params or DQNParams()
         self.agent: DQNAgent | None = None

@@ -161,6 +161,7 @@ class Simulator:
         self._arrivals_left = len(trace.tasks)
         self._window_scheduled = False
         self.view = ClusterView(self)
+        self.tracer: Any = None  # optional DecisionTracer (smartagri_core.sim.trace); never changes the results
 
     # --- public -----------------------------------------------------------------------------------
 
@@ -228,6 +229,8 @@ class Simulator:
         self._arrivals_left -= 1
         if self.placement.defer(self.records[task_id].task):
             self.pending_batch.append(task_id)
+            if self.tracer is not None:
+                self.tracer.deferred(self.records[task_id].task, self.now)
         else:
             self._dispatch_online(task_id)
 
@@ -236,6 +239,8 @@ class Simulator:
         t0 = time.perf_counter_ns()
         decision = self.placement.place(task, self.view)
         self._account_overhead(t0)
+        if self.tracer is not None:
+            self.tracer.online(task, decision, self.view, self.placement)
         if isinstance(decision, (list, tuple)):
             primary, *replicas = decision if decision else [None]
             self._send(task_id, primary)
@@ -262,6 +267,8 @@ class Simulator:
             t0 = time.perf_counter_ns()
             mapping = self.placement.place_batch(batch, self.view)
             self._account_overhead(t0)
+            if self.tracer is not None:
+                self.tracer.batch(batch, mapping, self.view, self.placement)
             for task in batch:
                 node = mapping.get(task.id)
                 if node == DEFER:
@@ -305,6 +312,7 @@ class Simulator:
         rec.at_node_s = self.now
         heapq.heappush(ns.queue, (self.discipline.key(rec.task, self.now), next(self._seq), task_id))
         self._try_start(ns)
+        self._trace_state(ns)
 
     def _try_start(self, ns: NodeState) -> None:
         while ns.up and ns.queue and ns.busy < ns.spec.cores:
@@ -319,6 +327,8 @@ class Simulator:
             finish = self.now + rec.task.length_mi / ns.spec.mips
             ns.running[task_id] = finish
             self._push(finish, DONE, (task_id, ns.spec.id, ns.epoch))
+            if self.tracer is not None:
+                self.tracer.start(ns.spec.id, task_id, rec.task, self.now)
 
     def _on_done(self, task_id: int, node_id: str, epoch: int) -> int:
         ns, rec = self.nodes[node_id], self.records[task_id]
@@ -329,7 +339,10 @@ class Simulator:
         ns.busy -= 1
         self._commit(ns, rec, -1)
         ns.tasks_done += 1
+        if self.tracer is not None:
+            self.tracer.finish(node_id, task_id, self.now)
         self._try_start(ns)
+        self._trace_state(ns)
         if rec.cancelled:
             return 0  # its twin already delivered; the work was spent but the result is not needed
         rec.finish_s = self.now
@@ -399,9 +412,12 @@ class Simulator:
         ns.advance(self.now)
         ns.up, ns.epoch, ns.failures = False, ns.epoch + 1, ns.failures + 1
         lost = list(ns.running) + [tid for _, _, tid in ns.queue]
+        if self.tracer is not None:
+            self.tracer.interrupt(node_id, list(ns.running), self.now)
         ns.running.clear()
         ns.queue.clear()
         ns.busy = 0
+        self._trace_state(ns)
         for tid in lost:
             self._commit(ns, self.records[tid], -1)
             self._lost(tid, f"{node_id} failed")
@@ -415,6 +431,7 @@ class Simulator:
         ns.advance(self.now)
         ns.up, ns.committed_mi = True, max(ns.committed_mi, 0.0)
         ns.committed_urgent_mi = max(ns.committed_urgent_mi, 0.0)
+        self._trace_state(ns)
         if ns.spec.mtbf_s > 0 and self.settings.failures and not ns.fail_pending:
             self._push(self.now + self.rng_failures.exponential(ns.spec.mtbf_s), FAIL, (node_id,))
             ns.fail_pending = True
@@ -442,6 +459,10 @@ class Simulator:
     def _push(self, t: float, kind: int, payload: tuple) -> None:
         heapq.heappush(self._events, (t, next(self._seq), kind, payload))
 
+    def _trace_state(self, ns: NodeState) -> None:
+        if self.tracer is not None:
+            self.tracer.state(ns.spec.id, self.now, ns.busy, len(ns.queue), ns.up)
+
     def _all_settled(self) -> bool:
         return all(k in (FAIL, REPAIR) for _, _, k, _ in self._events) and not self.pending_batch
 
@@ -463,6 +484,8 @@ class Simulator:
             self.bytes_cloud += size_bytes
         for hop in route.hops:
             self.network_usage += hop.latency_ms / 1000.0 * size_bytes
+        if self.tracer is not None:
+            self.tracer.transfer(self.now, route.hops, size_bytes)
         self.tx_energy_j += self.settings.e_tx_j_per_mb * size_bytes / 1e6 * len(route.hops)
 
 

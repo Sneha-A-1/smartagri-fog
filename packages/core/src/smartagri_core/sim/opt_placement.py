@@ -136,6 +136,8 @@ class MetaheuristicParams(SolverParams, WeightParams):
 
 
 class MetaheuristicPlacement(Placement):
+    batch_criterion = "metaheuristic search over the window (equal evaluation budget), seeded"
+
     """Batch placement that solves each window's assignment with one solver."""
 
     batch = True

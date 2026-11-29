@@ -241,6 +241,8 @@ class Placement:
     tags=["baseline"],
 )
 class RandomPlacement(Placement):
+    criterion = "a random eligible node (seeded)"
+
     def __init__(self, params: EmptyParams | None = None) -> None:
         pass
 
@@ -260,6 +262,8 @@ class RandomPlacement(Placement):
     tags=["baseline"],
 )
 class RoundRobin(Placement):
+    criterion = "the next eligible node in turn"
+
     def __init__(self, params: EmptyParams | None = None) -> None:
         self._i = 0
 
@@ -283,6 +287,8 @@ class RoundRobin(Placement):
     tags=["baseline"],
 )
 class LeastLoaded(Placement):
+    criterion = "the shortest backlog (seconds of queued work)"
+
     def __init__(self, params: EmptyParams | None = None) -> None:
         pass
 
@@ -302,6 +308,8 @@ class LeastLoaded(Placement):
     tags=["baseline"],
 )
 class MinimumCompletionTime(Placement):
+    criterion = "the earliest estimated delivery (transfer, wait, run, return)"
+
     def __init__(self, params: EmptyParams | None = None) -> None:
         pass
 
@@ -322,6 +330,8 @@ class MinimumCompletionTime(Placement):
     tags=["baseline", "ifogsim"],
 )
 class CloudOnly(Placement):
+    criterion = "the least-loaded cloud node"
+
     def __init__(self, params: EmptyParams | None = None) -> None:
         pass
 
@@ -358,6 +368,8 @@ class EdgeWardParams(BaseModel):
     tags=["baseline", "ifogsim"],
 )
 class EdgeWard(Placement):
+    criterion = "the first node on the path to the cloud whose backlog is within the limit"
+
     def __init__(self, params: EdgeWardParams) -> None:
         self.p = params
 
@@ -381,6 +393,8 @@ class BatchParams(BaseModel):
 
 
 class _MinMaxBase(Placement):
+    batch_criterion = "batch heuristic over the window (Min-Min or Max-Min on estimated completion times)"
+
     batch = True
     pick_max = False
 

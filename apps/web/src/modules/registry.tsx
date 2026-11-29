@@ -129,8 +129,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Topologies")),
   },
   {
-    id: "resources", path: "/resources", group: "infrastructure", icon: Gauge, status: "planned", phase: 2,
-    description: "Live CPU, memory, bandwidth, energy and queue length per node. Per-node results of each simulation are already shown on its job page.",
+    id: "resources", path: "/resources", group: "infrastructure", icon: Gauge, status: "simulated", phase: 7,
+    permission: "job:read",
+    description: "Utilisation, queues, power, down time and link traffic per node over time, from traced simulations (live device monitoring is not implemented).",
+    component: lazy(() => import("@/pages/Resources")),
   },
   {
     id: "catalogue", path: "/algorithms", group: "research", icon: Library, status: "implemented", phase: 0,
@@ -139,8 +141,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Catalogue")),
   },
   {
-    id: "scheduling", path: "/scheduling", group: "research", icon: CalendarClock, status: "planned", phase: 1,
-    description: "Task queues, allocations and the decision trace explaining why each task went to its node.",
+    id: "scheduling", path: "/scheduling", group: "research", icon: CalendarClock, status: "implemented", phase: 7,
+    permission: "job:read",
+    description: "Decision trace explaining why each scheduler placed tasks where it did, task timelines, and outcomes compared task by task.",
+    component: lazy(() => import("@/pages/Scheduling")),
   },
   {
     id: "optimization", path: "/optimization", group: "research", icon: Crosshair, status: "implemented", phase: 4,

@@ -9,9 +9,9 @@ describe("module registry", () => {
     expect(new Set(MODULES.map((m) => m.path)).size).toBe(MODULES.length);
   });
 
-  it("gives every implemented page a component and every planned page none", () => {
+  it("gives every working page (implemented or simulated) a component and every planned page none", () => {
     for (const m of MODULES) {
-      if (m.status === "implemented") expect(m.component, m.id).toBeDefined();
+      if (m.status === "implemented" || m.status === "simulated") expect(m.component, m.id).toBeDefined();
       else expect(m.component, m.id).toBeUndefined();
     }
   });

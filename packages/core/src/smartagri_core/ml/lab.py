@@ -81,6 +81,7 @@ METRICS: dict[str, tuple[str, bool, Task]] = {
 PRIMARY = {"classification": "f1_macro", "regression": "rmse"}
 SCORER = {"classification": "f1_macro", "regression": "neg_root_mean_squared_error"}
 MAX_POINTS = 1500
+BACKGROUND_ROWS = 50
 
 
 class MlLabParams(TabularParams):
@@ -531,9 +532,11 @@ class TrainedModel:
     categories: dict[str, list[str]]
     rows: int
     digest: str
+    background: np.ndarray | None = None  # seeded sample of training rows, for explanations
 
-    def predict(self, records: list[dict[str, Any]]) -> dict[str, Any]:
-        """Predict for new rows given as {column: value}. Unknown columns are ignored; missing ones are imputed."""
+    def to_matrix(self, records: list[dict[str, Any]]) -> tuple[np.ndarray, list[str]]:
+        """Rows given as {column: value} in the model's column order. Unknown columns are ignored; missing values
+        and categories not seen in training are treated as absent (and reported)."""
         n = len(records)
         X = np.empty((n, len(self.columns)), dtype=object)
         warn: list[str] = []
@@ -556,6 +559,12 @@ class TrainedModel:
                         unseen.setdefault(col, set()).add(s)
         for col, vals in unseen.items():
             warn.append(f"Values of {col} not seen in training (treated as absent): {', '.join(sorted(vals)[:5])}")
+        return X, warn
+
+    def predict(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        """Predict for new rows given as {column: value}. Unknown columns are ignored; missing ones are imputed."""
+        X, warn = self.to_matrix(records)
+        n = len(records)
         pred = self.pipeline.predict(X)
         out: list[dict[str, Any]] = []
         proba = (
@@ -572,6 +581,51 @@ class TrainedModel:
                 row["top"] = [{"class": str(model_classes[k]), "probability": float(proba[i][k])} for k in order]
             out.append(row)
         return {"predictions": out, "warnings": warn}
+
+    def output(self, target_class: str | None) -> tuple[Any, str]:
+        """The function explained: the probability of one class, or the predicted value."""
+        if self.task == "classification":
+            classes = [str(c) for c in self.pipeline.classes_]
+            k = classes.index(target_class) if target_class in classes else 0
+            return (lambda rows: self.pipeline.predict_proba(rows)[:, k]), f"probability of {classes[k]}"
+        return (lambda rows: np.asarray(self.pipeline.predict(rows), dtype=float)), f"predicted {self.target}"
+
+    def explain(self, record: dict[str, Any], target_class: str | None = None, seed: int = 0) -> dict[str, Any]:
+        """Shapley contributions of each input column to one prediction (see :mod:`smartagri_core.xai.shapley`)."""
+        from smartagri_core.xai.shapley import shapley
+
+        if self.background is None:
+            raise ValueError("This model has no background sample for explanations")
+        X, warn = self.to_matrix([record])
+        if self.task == "classification" and target_class is None:
+            target_class = str(self.pipeline.predict(X)[0])
+        f, label = self.output(target_class)
+        r = shapley(f, X[0], self.background, permutations=200, seed=seed)
+        rows = [
+            {
+                "feature": col,
+                "value": None if X[0, j] is None or (isinstance(X[0, j], float) and math.isnan(X[0, j])) else X[0, j],
+                "contribution": float(r["phi"][j]),
+                "se": float(r["se"][j]),
+            }
+            for j, col in enumerate(self.columns)
+        ]
+        rows.sort(key=lambda c: -abs(c["contribution"]))
+        return {
+            "explained": label,
+            "class": target_class,
+            "base": r["base"],
+            "value": r["fx"],
+            "contributions": rows,
+            "method": r["method"],
+            "background_rows": int(self.background.shape[0]),
+            "residual": float(r["base"] + float(np.sum(r["phi"])) - r["fx"]),
+            "warnings": warn,
+            "note": (
+                "Each bar is how much that input moved this prediction away from the average prediction over "
+                f"{self.background.shape[0]} training rows. Inputs are treated as independent."
+            ),
+        }
 
 
 def train_final(params: MlLabParams, model: str) -> TrainedModel:
@@ -599,4 +653,5 @@ def train_final(params: MlLabParams, model: str) -> TrainedModel:
         cats,
         prep.frame.n,
         prep.digest,
+        prep.frame.X[subsample(prep.frame.n, BACKGROUND_ROWS, params.seed)],
     )

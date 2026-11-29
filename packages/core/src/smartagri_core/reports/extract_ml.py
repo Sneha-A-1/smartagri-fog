@@ -652,3 +652,65 @@ def federated(r: dict[str, Any]) -> Report:
     return Report(
         KIND_TITLES["federated.benchmark"], f"Predicting {r['target']}", "", summary, tables, figures, caveats=caveats
     )
+
+
+# --- explainable AI ----------------------------------------------------------------------------------------
+
+KIND_TITLES["xai.global"] = "Model explanation"
+
+
+@extractor("xai.global")
+def xai_global(r: dict[str, Any]) -> Report:
+    feats = r["features"]
+    summary = [
+        _dataset_line(r),
+        f"Model: {r['model']['key']} ({r['model']['estimator']}), trained on all usable rows as a saved ML lab "
+        f"version. Explained output: {r['explained']}.",
+        f"Shapley values ({r['method']}) for {r['rows']} seeded rows against a background of {r['background']} "
+        f"training rows; contributions add up to each prediction (largest discrepancy {r['residual']:.1e}).",
+    ]
+    if feats:
+        top = ", ".join(f"{f['name']} ({f['importance']:.3g})" for f in feats[:3])
+        summary.append(f"Inputs with the largest mean absolute contribution: {top}.")
+    tables = [
+        Table(
+            "importance",
+            "Mean absolute and mean signed Shapley contribution per input.",
+            [
+                Column("Input", kind="text"),
+                Column("Mean |contribution|", decimals=4),
+                Column("Mean contribution", decimals=4),
+            ],
+            [[f["name"], f["importance"], f["mean_contribution"]] for f in feats],
+        )
+    ]
+    top10 = feats[:10]
+    figures = [
+        Figure(
+            "importance",
+            "Mean absolute Shapley contribution per input.",
+            "bars",
+            ylabel="Mean |contribution|",
+            labels=[f["name"] for f in top10],
+            series=[Series("Importance", list(range(len(top10))), [f["importance"] for f in top10])],
+        )
+    ]
+    for pd in r.get("pdp", []):
+        if pd["type"] != "number":
+            continue
+        outs = list(zip(*pd["mean"], strict=True))
+        labels = r.get("classes") or [r["target"]]
+        figures.append(
+            Figure(
+                f"pdp_{pd['feature']}",
+                f"Partial dependence on {pd['feature']}: average model output as {pd['feature']} varies.",
+                "lines",
+                xlabel=pd["feature"],
+                ylabel="Probability" if r.get("classes") else f"Predicted {r['target']}",
+                series=[
+                    Series(str(lbl), [float(g) for g in pd["grid"]], list(vals))
+                    for lbl, vals in zip(labels[:8], outs[:8], strict=False)
+                ],
+            )
+        )
+    return Report(KIND_TITLES["xai.global"], r.get("title", ""), "", summary, tables, figures, caveats=_caveats(r))

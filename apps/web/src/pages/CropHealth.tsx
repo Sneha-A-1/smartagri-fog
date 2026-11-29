@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { type MlResult, MlResultsView } from "@/components/MlResults";
 import { PageHeader } from "@/components/PageHeader";
 import { OriginBadge } from "@/components/StatusBadge";
+import { ContributionBars } from "@/components/XaiResults";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 
@@ -298,16 +299,28 @@ function PhotoExtras({ r }: { r: MlResult }) {
 
 // --- diagnosis -----------------------------------------------------------------------------------------------
 
+type Explanation = { base: number; value: number; families: { family: string; contribution: number }[]; method: string; note: string };
+
 type Diagnosis = {
   file: string; error?: string; prediction?: string; confidence?: number; top?: { class: string; probability: number }[];
   leaf_found?: boolean; unusual?: boolean; thumbnail?: string; advice?: string; advice_source?: "collection" | "generic" | "withheld"; cautions?: string[]; reliable?: boolean;
+  overlay?: string; explanation?: Explanation | null;
 };
 
 function DiagnosisCard({ d }: { d: Diagnosis }) {
+  const [seen, setSeen] = useState(false);
   if (d.error) return <div className="rounded-xl border border-line bg-surface p-4 text-sm"><p className="font-medium">{d.file}</p><p className="mt-1 text-danger">{d.error}</p></div>;
   return (
     <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[10rem_1fr]">
-      <img src={d.thumbnail} alt={d.file} className="w-40 rounded-lg border border-line" />
+      <figure>
+        <img src={seen && d.overlay ? d.overlay : d.thumbnail} alt={seen ? `What was measured in ${d.file}` : d.file} className="w-40 rounded-lg border border-line" />
+        {d.overlay && (
+          <figcaption className="mt-1.5 text-[11px] text-ink-3">
+            <button className="text-accent hover:underline" onClick={() => setSeen((v) => !v)}>{seen ? "Show the photo" : "Show what was measured"}</button>
+            {seen && <span className="block">Blue outline: the leaf found. Magenta: non-green leaf areas (possible lesions).</span>}
+          </figcaption>
+        )}
+      </figure>
       <div className="min-w-0 space-y-3">
         <div>
           <p className="truncate text-xs text-ink-3">{d.file}</p>
@@ -326,6 +339,16 @@ function DiagnosisCard({ d }: { d: Diagnosis }) {
           <ul className="space-y-1 rounded-lg bg-[var(--st-simulated-bg)] p-3 text-sm text-[var(--st-simulated)]">
             {d.cautions.map((c) => <li key={c}>{c}</li>)}
           </ul>
+        )}
+        {d.explanation && (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-xs text-ink-3">Why {d.prediction}? Which measurements drove it</summary>
+            <div className="mt-3 max-w-xl">
+              <ContributionBars base={d.explanation.base} value={d.explanation.value} format={(v) => `${Math.round(v * 100)}`} unit="%"
+                items={d.explanation.families.map((f) => ({ label: f.family, contribution: f.contribution }))} />
+              <p className="mt-2 text-[11px] text-ink-3">{d.explanation.note}</p>
+            </div>
+          </details>
         )}
         <div className="rounded-lg bg-surface-2 p-3 text-sm">
           <p className="text-xs text-ink-3">{d.advice_source === "collection" ? "Advice written for this class" : d.advice_source === "withheld" ? "Advice withheld" : "General guidance (no advice has been written for this class)"}</p>

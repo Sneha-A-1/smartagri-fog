@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useDeleteMlModel, useMlModels, usePredict, usePredictFile } from "@/api/hooks";
+import { useDeleteMlModel, useExplain, useMlModels, usePredict, usePredictFile } from "@/api/hooks";
 import type { components } from "@/api/schema";
 import {
   type ColumnInfo, ColumnPicker, columnsOf, ci, type Dataset, DatasetSelect, NumField, RunPicker, RunStatus, SelectField, TabBar, useAnalysis, usable,
@@ -11,6 +11,7 @@ import { type MlResult, MlResultsView } from "@/components/MlResults";
 import { PageHeader } from "@/components/PageHeader";
 import { fmt } from "@/components/SimulationResults";
 import { OriginBadge } from "@/components/StatusBadge";
+import { ContributionBars } from "@/components/XaiResults";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 
@@ -174,6 +175,7 @@ function toCsv(features: string[], rows: Record<string, unknown>[] | null, preds
 function PredictPanel({ m }: { m: MlModel }) {
   const predict = usePredict();
   const predictFile = usePredictFile();
+  const explain = useExplain();
   const [values, setValues] = useState<Record<string, string>>({});
   const out = predict.data ?? predictFile.data;
   const err = predict.error ?? predictFile.error;
@@ -207,6 +209,8 @@ function PredictPanel({ m }: { m: MlModel }) {
         const row: Record<string, unknown> = {};
         for (const f of m.features) if (values[f]?.trim()) row[f] = values[f].trim();
         predict.mutate({ id: m.id, rows: [row] });
+        predictFile.reset();
+        explain.mutate({ id: m.id, row });
       }}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {m.features.map((f) => (
@@ -222,7 +226,7 @@ function PredictPanel({ m }: { m: MlModel }) {
           <label className={cn("cursor-pointer text-sm text-accent hover:underline", (!m.dataset_available || busy) && "pointer-events-none opacity-50")}>
             Predict a CSV or Excel file
             <input type="file" accept=".csv,.xlsx,.json" className="sr-only"
-              onChange={(e) => { const file = e.target.files?.[0]; if (file) predictFile.mutate({ id: m.id, file }); e.target.value = ""; }} />
+              onChange={(e) => { const file = e.target.files?.[0]; if (file) { predict.reset(); explain.reset(); predictFile.mutate({ id: m.id, file }); } e.target.value = ""; }} />
           </label>
           <span className="text-[11px] text-ink-3">The first prediction after a restart re-trains the model (a few seconds).</span>
         </div>
@@ -236,7 +240,20 @@ function PredictPanel({ m }: { m: MlModel }) {
             </ul>
           )}
           {out.predictions.length === 1 ? (
-            <SinglePrediction p={out.predictions[0] as Prediction} target={m.target} />
+            <>
+              <SinglePrediction p={out.predictions[0] as Prediction} target={m.target} />
+              {explain.data && (
+                <div className="rounded-xl border border-line bg-surface p-5">
+                  <h4 className="font-medium">Why this prediction?</h4>
+                  <p className="mt-1 max-w-2xl text-xs text-ink-3">How much each input moved the {explain.data.explained} away from the average over {explain.data.background_rows} training rows ({explain.data.method} Shapley values). It describes the model, not the field.</p>
+                  <div className="mt-4 max-w-3xl">
+                    <ContributionBars base={explain.data.base} value={explain.data.value}
+                      items={explain.data.contributions.map((c) => ({ label: String(c.feature), value: c.value, contribution: Number(c.contribution) }))} />
+                  </div>
+                </div>
+              )}
+              {explain.error && <p className="text-xs text-danger">Explanation failed: {explain.error.message}</p>}
+            </>
           ) : (
             <div>
               <div className="flex items-center gap-3">

@@ -4791,6 +4791,64 @@
         }
       }
     },
+    "/api/ml/models/{model_id}/explain": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Explain",
+        "description": "Why one row got its prediction: Shapley contributions of each input (exact for up to 10 inputs).",
+        "operationId": "explain_api_ml_models__model_id__explain_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ml/models/{model_id}/predict-file": {
       "post": {
         "tags": [
@@ -7309,6 +7367,108 @@
           "spec"
         ],
         "title": "ExperimentUpdate"
+      },
+      "ExplainIn": {
+        "properties": {
+          "row": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Row"
+          },
+          "class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row"
+        ],
+        "title": "ExplainIn"
+      },
+      "ExplainOut": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "explained": {
+            "type": "string",
+            "title": "Explained"
+          },
+          "target_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Class"
+          },
+          "base": {
+            "type": "number",
+            "title": "Base"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "contributions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Contributions"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "background_rows": {
+            "type": "integer",
+            "title": "Background Rows"
+          },
+          "residual": {
+            "type": "number",
+            "title": "Residual"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "explained",
+          "target_class",
+          "base",
+          "value",
+          "contributions",
+          "method",
+          "background_rows",
+          "residual",
+          "warnings",
+          "note"
+        ],
+        "title": "ExplainOut"
       },
       "FarmIn": {
         "properties": {

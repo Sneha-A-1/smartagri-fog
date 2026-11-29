@@ -25,7 +25,7 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | Area | What works |
 | --- | --- |
 | Web interface | Grouped navigation for all 27 planned pages, light/dark themes, English/Hindi, beginner and researcher modes, Ctrl+K search |
-| Algorithm catalogue | 99 entries (87 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
+| Algorithm catalogue | 100 entries (88 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
 | Jobs | Background execution in worker processes, live progress over WebSocket, cancellation, results on disk |
 | Data | SQLite database with automatic migrations; projects; per-user settings; audit log |
 | Access | Local single-user mode; roles and permissions (admin, researcher, farmer, expert) for shared deployments |
@@ -50,6 +50,7 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | Data processing lab (Phase 6a) | Data quality, correlations and PCA; k-means, hierarchical, fuzzy c-means and DBSCAN compared over the same seeded subsamples with silhouette, stability and agreement with known groups; robust z-score, Isolation Forest, LOF and One-Class SVM compared against known faults or by agreement and stability. A synthetic sample dataset is included. See [docs/data-processing.md](docs/data-processing.md) |
 | Crop health (Phase 6b) | Upload labelled leaf photos as a ZIP (folders or labels.csv with leaf groups); 58 colour, lesion, texture and shape measurements per photo on the CPU; classifiers compared with the ML lab's protocol, with grouped folds against near-duplicate photos; saved versions diagnose new photos with probabilities, cautions (no leaf, unlike the training photos, uncertain, seen in training) and only human-written advice. Synthetic leaves included, and a helper for PlantVillage. See [docs/crop-health.md](docs/crop-health.md) |
 | Federated learning (Phase 7a) | Split a registered dataset across simulated farms (by a column, IID or non-IID Dirichlet) and compare centralised, local-only, FedAvg, FedProx and fog-hierarchical FedAvg on identical splits and seeds: accuracy per round, worst farm, exact farm-fog and fog-cloud traffic, estimated time, repeated runs with tests; on the Advanced modules page. See [docs/federated-learning.md](docs/federated-learning.md) |
+| Explainable AI (Phase 7b) | Shapley values (exact up to 10 inputs, seeded sampling above) for any saved model: "why this prediction?" in the ML lab, model-wide importance, contribution-by-value plots and partial dependence with individual curves on the Advanced modules page; crop-health diagnoses split by measurement family, with a picture of what was measured. See [docs/explainable-ai.md](docs/explainable-ai.md) |
 | Command line | `uv run smartagri plugins list`, `uv run smartagri experiment run experiments/rural-baseline.yaml --out results/x`, `uv run smartagri plugins run simulation:ifogsim_eeg --out results/eeg` |
 
 ## Architecture

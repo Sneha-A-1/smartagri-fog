@@ -67,6 +67,10 @@ def test_upload_browse_advice_train_save_and_diagnose(client: TestClient, tmp_pa
     res = out.json()["results"]
     assert res[0]["prediction"] in d["classes"] and 0 < res[0]["confidence"] <= 1
     assert res[0]["leaf_found"] and "advice" in res[0] and res[0]["thumbnail"].startswith("data:image/jpeg")
+    fams = res[0]["explanation"]["families"]
+    assert len(fams) == 4 and res[0]["overlay"].startswith("data:image/jpeg")
+    total = res[0]["explanation"]["base"] + sum(f["contribution"] for f in fams)
+    assert abs(total - res[0]["confidence"]) < 1e-6  # family contributions add up to the probability
     if res[0]["prediction"] == "blight":
         assert res[0]["advice_source"] == "collection"
     assert "error" in res[1]

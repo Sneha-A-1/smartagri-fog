@@ -1301,6 +1301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ml/models/{model_id}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain
+         * @description Why one row got its prediction: Shapley contributions of each input (exact for up to 10 inputs).
+         */
+        post: operations["explain_api_ml_models__model_id__explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ml/models/{model_id}/predict-file": {
         parameters: {
             query?: never;
@@ -2150,6 +2170,42 @@ export interface components {
             spec: {
                 [key: string]: unknown;
             };
+        };
+        /** ExplainIn */
+        ExplainIn: {
+            /** Row */
+            row: {
+                [key: string]: unknown;
+            };
+            /** Class */
+            class?: string | null;
+        };
+        /** ExplainOut */
+        ExplainOut: {
+            /** Model Id */
+            model_id: string;
+            /** Explained */
+            explained: string;
+            /** Target Class */
+            target_class: string | null;
+            /** Base */
+            base: number;
+            /** Value */
+            value: number;
+            /** Contributions */
+            contributions: {
+                [key: string]: unknown;
+            }[];
+            /** Method */
+            method: string;
+            /** Background Rows */
+            background_rows: number;
+            /** Residual */
+            residual: number;
+            /** Warnings */
+            warnings: string[];
+            /** Note */
+            note: string;
         };
         /** FarmIn */
         FarmIn: {
@@ -6783,6 +6839,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PredictOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_api_ml_models__model_id__explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainOut"];
                 };
             };
             /** @description Validation Error */

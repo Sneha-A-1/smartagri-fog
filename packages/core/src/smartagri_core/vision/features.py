@@ -288,6 +288,24 @@ def features_from_bytes(data: bytes, size: int = 128) -> tuple[np.ndarray, dict[
     return extract(load_image(data, size))
 
 
+def overlay(data: bytes, size: int = 160) -> bytes:
+    """What the measurements saw: background dimmed, leaf kept, non-green leaf pixels (possible lesions) in magenta."""
+    rgb = load_image(data, size)
+    hsv = rgb_to_hsv(rgb)
+    mask = leaf_mask(rgb)
+    deg = hsv[..., 0] * 360
+    green = (deg >= 65) & (deg < 170) & (hsv[..., 1] > 0.15) & (hsv[..., 2] > 0.2)
+    out = rgb.copy()
+    out[~mask] = out[~mask] * 0.3 + 0.7
+    spots = mask & ~green
+    out[spots] = out[spots] * 0.35 + np.array([0.85, 0.0, 0.75]) * 0.65
+    edge = mask & ~ndimage.binary_erosion(mask)
+    out[edge] = [0.1, 0.35, 0.95]
+    buf = io.BytesIO()
+    Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
 def thumbnail(data: bytes, size: int = 96) -> bytes:
     """A small JPEG preview (orientation applied) for pages and results."""
     with Image.open(io.BytesIO(data)) as im:

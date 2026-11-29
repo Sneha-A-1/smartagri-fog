@@ -283,6 +283,47 @@ def predict(
     return _predict(session, _get(session, model_id), body.rows)
 
 
+class ExplainIn(BaseModel):
+    row: dict[str, Any]
+    target_class: str | None = Field(None, alias="class")
+
+    model_config = {"populate_by_name": True}
+
+
+class ExplainOut(BaseModel):
+    model_id: str
+    explained: str
+    target_class: str | None
+    base: float
+    value: float
+    contributions: list[dict[str, Any]]
+    method: str
+    background_rows: int
+    residual: float
+    warnings: list[str]
+    note: str
+
+
+@router.post("/ml/models/{model_id}/explain", response_model=ExplainOut)
+def explain(
+    model_id: str,
+    body: ExplainIn,
+    session: Session = Depends(get_session),
+    _: User = Depends(require("job:run")),
+) -> dict[str, Any]:
+    """Why one row got its prediction: Shapley contributions of each input (exact for up to 10 inputs)."""
+    m = _get(session, model_id)
+    trained = _trained(session, m)
+    if body.target_class and body.target_class not in [str(c) for c in m.classes]:
+        raise HTTPException(422, f"Not a class of this model: {body.target_class}")
+    try:
+        out = trained.explain(body.row, body.target_class)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    out["target_class"] = out.pop("class")
+    return {"model_id": m.id, **out}
+
+
 @router.post("/ml/models/{model_id}/predict-file", response_model=PredictOut)
 async def predict_file(
     model_id: str,

@@ -44,6 +44,7 @@ from smartagri_core.vision.features import (
     GROUP_LABELS,
     data_uri,
     features_from_bytes,
+    overlay,
     thumbnail,
 )
 
@@ -356,6 +357,20 @@ class TrainedImageModel:
     threshold: float
     photos: int
     digest: str
+    background: np.ndarray | None = None
+
+    def explain_families(self, X: np.ndarray, k: int) -> dict[str, Any] | None:
+        from smartagri_core.xai.shapley import shapley
+
+        if self.background is None:
+            return None
+        names = [GROUP_LABELS[g] for g in FEATURE_GROUPS]
+        r = shapley(
+            lambda rows: self.pipeline.predict_proba(rows)[:, k], X[0], self.background, list(FEATURE_GROUPS.values())
+        )
+        fams = [{"family": n, "contribution": float(c)} for n, c in zip(names, r["phi"], strict=True)]
+        fams.sort(key=lambda f: -abs(f["contribution"]))
+        return {"base": r["base"], "value": r["fx"], "families": fams, "method": r["method"], "note": _family_note()}
 
     def diagnose(self, images: list[tuple[str, bytes]], advice: dict[str, str] | None = None) -> list[dict[str, Any]]:
         out = []
@@ -389,9 +404,18 @@ class TrainedImageModel:
                 "in_training": in_training,
                 "thumbnail": data_uri(thumbnail(data, 160)),
             }
+            row["overlay"] = data_uri(overlay(data, 160))
+            row["explanation"] = self.explain_families(X, classes.index(label))
             row |= guidance(label, row["confidence"], info["leaf_found"], unusual, advice.get(label), in_training)
             out.append(row)
         return out
+
+
+def _family_note() -> str:
+    return (
+        "Shapley contributions of each family of measurements to the probability of the predicted class, against "
+        "the average over training photos. Exact (4 families, every subset evaluated)."
+    )
 
 
 def train_final_images(params: CropHealthParams, model: str) -> TrainedImageModel:
@@ -407,7 +431,12 @@ def train_final_images(params: CropHealthParams, model: str) -> TrainedImageMode
     nn = NearestNeighbors(n_neighbors=2).fit(Z)
     d = nn.kneighbors(Z)[0][:, 1]
     threshold = float(np.quantile(d, 0.99)) if d.size else float("inf")
-    return TrainedImageModel(pipe, prep.classes, params.image_size, nn, max(threshold, 1e-9), prep.frame.n, fs.digest)
+    from smartagri_core.ml.data import subsample
+
+    bg = prep.frame.X[subsample(prep.frame.n, 50, params.seed)]
+    return TrainedImageModel(
+        pipe, prep.classes, params.image_size, nn, max(threshold, 1e-9), prep.frame.n, fs.digest, bg
+    )
 
 
 def class_counts(index: ImageIndex) -> dict[str, int]:

@@ -753,3 +753,9 @@ export const useDiagnose = () =>
       );
     },
   });
+
+export const useExplain = () =>
+  useMutation({
+    mutationFn: ({ id, row, cls }: { id: string; row: Record<string, unknown>; cls?: string }) =>
+      unwrap(api.POST("/api/ml/models/{model_id}/explain", { params: { path: { model_id: id } }, body: { row, class: cls ?? null } as never })),
+  });

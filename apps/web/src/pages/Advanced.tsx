@@ -5,6 +5,10 @@ import {
 } from "@/components/AnalysisKit";
 import { Button } from "@/components/Button";
 import { type FederatedResult, FederatedView } from "@/components/FederatedResults";
+import { type XaiResult, XaiGlobalView } from "@/components/XaiResults";
+import { useMlModels } from "@/api/hooks";
+import { OriginBadge } from "@/components/StatusBadge";
+import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/PageHeader";
 
 const PLUGIN = "analysis:federated";
@@ -121,6 +125,60 @@ function FederatedTab() {
   );
 }
 
+function XaiTab() {
+  const a = useAnalysis("analysis:explain_model");
+  const { data: models } = useMlModels();
+  const list = (models ?? []).filter((m) => m.input === "table");
+  const [chosen, setChosen] = useState("");
+  const m = list.find((x) => x.id === chosen) ?? list[0];
+  const [n, setN] = useState({ rows: 60, background: 30 });
+  if (list.length === 0) {
+    return (
+      <div className="max-w-2xl rounded-xl border border-dashed border-line p-8">
+        <h2 className="font-semibold">No saved models to explain yet</h2>
+        <p className="mt-1 text-sm text-ink-2">
+          Save a model version in the Machine learning lab first (Compare models, then "Save version"). A single prediction is explained right on the
+          lab's Model versions tab; this tab explains a model across many rows. For crop-health models, open a diagnosis on the Crop health page.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-10 lg:grid-cols-[22rem_1fr]">
+      <aside>
+        <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
+          e.preventDefault();
+          if (m) a.run({ ...m.params, model: m.model_key, rows: n.rows, background: n.background });
+        }}>
+          <h2 className="font-semibold">Explain a saved model</h2>
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {list.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => setChosen(x.id)} className={cn("block w-full p-2.5 text-left", m?.id === x.id && "bg-accent-soft/50")}>
+                  <span className="block text-sm font-medium">{x.name} <span className="text-ink-3">v{x.version}</span></span>
+                  <span className="flex items-center gap-1.5 text-xs text-ink-2"><OriginBadge origin={x.data_origin} />{x.model_name} · {x.target}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="grid grid-cols-2 gap-3">
+            <NumField label="Rows explained" value={n.rows} min={5} max={500} onChange={(v) => setN((x) => ({ ...x, rows: v }))} />
+            <NumField label="Reference rows" value={n.background} min={5} max={200} onChange={(v) => setN((x) => ({ ...x, background: v }))} />
+          </div>
+          <p className="text-[11px] text-ink-3">Exact for up to 10 inputs; each explained row needs (2 to the power of the inputs) × reference rows predictions, so keep these small for slow models such as SVM.</p>
+          {a.start.error && <p className="text-sm text-danger">{a.start.error.message}</p>}
+          <Button type="submit" variant="primary" className="w-full" disabled={!m || a.start.isPending || a.active}>{a.active ? "Explaining…" : "Explain this model"}</Button>
+        </form>
+      </aside>
+      <section className="min-w-0">
+        <RunPicker a={a} label="Explanation" />
+        <RunStatus a={a} empty={<><h2 className="font-semibold">No explanation yet</h2><p className="mt-1 max-w-xl text-sm text-ink-2">Choose a saved model and click Explain. You get which inputs matter, in which direction, and how predictions change as each important input varies.</p></>} />
+        {a.result ? <XaiGlobalView result={a.result as XaiResult} /> : null}
+      </section>
+    </div>
+  );
+}
+
 function Planned({ title, text }: { title: string; text: string }) {
   return (
     <div className="max-w-2xl rounded-xl border border-dashed border-line p-8">
@@ -137,10 +195,10 @@ export default function Advanced() {
   const tab: Tab = t === "xai" || t === "remote" ? t : "federated";
   return (
     <div>
-      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform. Federated learning works now; the other tabs describe what is planned next." />
+      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform: federated learning and explainable AI work now; remote sensing is planned." />
       <TabBar tabs={[["federated", "Federated learning"], ["xai", "Explainable AI"], ["remote", "Remote sensing"]]} value={tab} onChange={(k) => setSearch(k === "federated" ? {} : { tab: k })} />
       {tab === "federated" && <FederatedTab />}
-      {tab === "xai" && <Planned title="Explainable AI (Phase 7b)" text="Why a saved model made a given prediction (per-input contributions), how predictions change with each input, and a decision trace showing why the scheduler placed each task on its node." />}
+      {tab === "xai" && <XaiTab />}
       {tab === "remote" && <Planned title="Remote sensing (Phase 7c)" text="Vegetation indices such as NDVI from satellite images you download (for example Sentinel-2), summarised per field and compared with field data, plus profiling of models on edge devices." />}
     </div>
   );

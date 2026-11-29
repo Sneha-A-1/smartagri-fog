@@ -185,11 +185,23 @@ Verdict: **mixed.**
 - **Fog failure: not supported.** Edge-ward and cloud-only met all urgent deadlines and had slightly fewer stale decisions. MCT with AURA's queue also met slightly more urgent deadlines. In this network the cloud absorbs the lost fog capacity easily.
 - **The cost of those gains** is that AURA uses about twice the dynamic energy of edge-ward, which runs most work in the more efficient cloud. On the other hand, AURA's cloud cost is 35–40% lower.
 
-**H2: anticipatory reservation beats static reservation during surges.** Verdict: **mixed.**
+**H2: anticipatory reservation beats static reservation during surges.** Verdict: **not supported at this load**
+(revised in Phase 5b, below).
 
-- **Heat wave: supported.** AURA beat AURA with static reservation on urgent deadlines (A12 0.90) and decision value (A12 0.99).
-- **Monsoon burst: inconclusive.** There was no significant difference.
-- **Caution in interpreting this.** The reservation timeline shows AURA's reservation reaches its 60% ceiling on edge devices from the start, and on fog servers within minutes, in every scenario. Urgent demand at this load already exceeds edge capacity. So the heat-wave result may come from reserving *more*, not from reserving *earlier*. A static reservation at 60% would separate the two; it has not been run yet. Until it is, the anticipation claim is not established.
+- **First evaluation (static reservation at 30%).** In the heat wave, AURA beat AURA with static reservation on urgent deadlines (A12 0.90) and decision value (A12 0.99). In the monsoon burst there was no significant difference.
+- **The catch.** AURA's anticipatory reservation sits at its 60% ceiling on edge devices from the start, and on fog servers within minutes, in every scenario, because urgent demand at this load already exceeds edge capacity. So the heat-wave win could come from reserving *more* rather than reserving *earlier*.
+- **Follow-up (Phase 5b).** A parameter sweep compared AURA with static reservation at 30%, 45% and 60% (10 workloads each, same settings as above; results in [data/h2-static-reservation-sweep.json](data/h2-static-reservation-sweep.json), which also holds the lighter-load runs):
+
+  | Static share | Heat wave: urgent deadlines | Heat wave: decision value | Monsoon burst: urgent deadlines |
+  | --- | --- | --- | --- |
+  | 30% | AURA better (A12 0.90) | AURA better (A12 0.99) | no difference |
+  | 45% | no difference | AURA better (A12 0.89) | no difference |
+  | 60% | **no difference** (99.94% vs 99.95%) | **no difference** | no difference |
+
+  At 60%, static reservation matches AURA on every measure in both scenarios: urgent deadlines, decision value, stale decisions, energy and cost.
+
+  The same comparison at lighter load (heat wave, intensities 40 and 60, where AURA's reservation has more headroom) gives the same answer. At 60% static reservation there was no significant difference on urgent deadlines, decision value or stale decisions. Energy and cost differed by under 1%, in opposite directions.
+- **Conclusion.** At busy-season load in this network, the benefit comes from reserving a large share of edge and fog capacity for urgent work. Anticipating surges from early warnings adds nothing measurable on top. Anticipation could still matter where normal urgent demand leaves headroom below the ceiling (lighter load or a larger network). That has not been shown, so the anticipation claim should not be made from these results.
 
 **H3: under cloud disconnection AURA completes more urgent work locally.** Verdict: **partly supported.**
 
@@ -214,7 +226,7 @@ Verdict: **mixed.**
 
 - **All workloads are synthetic.** Task sizes, freshness bounds, surge shapes and warning accuracy are assumptions (see [scenarios.md](scenarios.md)).
 - **One network and one load level (intensity 100).** Results at other sizes and loads may differ.
-- **Reservation saturates at its 60% ceiling at this load**, so this evaluation cannot separate anticipation from reservation level (see H2).
+- **Reservation saturates at its 60% ceiling at this load.** The Phase 5b follow-up shows a static 60% reservation does as well, so anticipation is not demonstrated (see H2).
 - **Ten workloads per scenario.** That is enough for the large differences, but use 30 for the paper.
 - **Some components are not exercised or not built.** Replication was never triggered, and preemption and light variants are not implemented.
 - **α and β are design choices.** α = β = 0.02 makes cloud cost and local energy weigh the same relative to the most expensive candidate. Other weights would move AURA along the energy–cost trade-off.

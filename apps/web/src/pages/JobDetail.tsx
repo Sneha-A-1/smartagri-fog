@@ -27,6 +27,7 @@ import {
 } from "@/components/OptimizationResults";
 import { type AuraEvaluationResult, AuraEvaluationView } from "@/components/AuraResults";
 import { OriginBadge } from "@/components/StatusBadge";
+import { type SweepResult, SweepView } from "@/components/SweepResults";
 import { formatDuration, formatTime } from "@/lib/format";
 
 type SoilResult = {
@@ -157,6 +158,7 @@ export default function JobDetail() {
       {kind === "simulation.optimizer_benchmark" && <OptimizerBenchmarkView result={result as OptimizerBenchmarkResult} />}
       {kind === "simulation.dqn_training" && <DQNTrainingView result={result as DQNTrainingResult} />}
       {kind === "simulation.aura_evaluation" && <AuraEvaluationView result={result as AuraEvaluationResult} />}
+      {kind === "simulation.sweep" && <SweepView result={result as SweepResult} />}
 
       <ParamsSection params={job.params} />
     </article>

@@ -164,6 +164,14 @@ def draw(fig: Figure):
                     ax.fill_between(
                         s.x, [_clean(v) for v in s.low], [_clean(v) for v in s.high], color=colors[j], alpha=0.15, lw=0
                     )
+        if fig.labels:  # categorical x values (for example a sweep over text values)
+            ax.set_xticks(range(len(fig.labels)), fig.labels)
+        elif fig.series and fig.kind == "lines" and len(fig.series[0].x) <= 10 and len(fig.series[0].x) > 1:
+            xs0 = fig.series[0].x
+            if min(xs0) > 0 and max(xs0) / min(xs0) >= 8:  # e.g. 1, 2, 4, 8, 16 farms: log scale, ticks at values
+                ax.set_xscale("log", base=2)
+            ax.set_xticks(xs0, [f"{v:g}" for v in xs0])
+            ax.minorticks_off()
         ax.set_xlabel(fig.xlabel)
         ax.set_ylabel(fig.ylabel)
         ax.grid(color="#e5e7eb", lw=0.5)

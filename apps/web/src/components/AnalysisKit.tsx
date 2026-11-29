@@ -29,7 +29,7 @@ export function usable(c: ColumnInfo, rows: number): boolean {
 export function ci(s: Summary | undefined | null, digits?: number): string {
   if (!s || s.mean === null || s.mean === undefined || Number.isNaN(s.mean)) return "–";
   const m = digits !== undefined ? s.mean.toFixed(digits) : fmt(s.mean);
-  if (s.half_width === null || s.half_width === undefined || Number.isNaN(s.half_width)) return m;
+  if (s.half_width === null || s.half_width === undefined || Number.isNaN(s.half_width) || s.half_width === 0) return m;
   return `${m} ± ${digits !== undefined ? s.half_width.toFixed(digits) : fmt(s.half_width)}`;
 }
 

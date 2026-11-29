@@ -555,3 +555,100 @@ def anomaly(r: dict[str, Any]) -> Report:
     return Report(
         KIND_TITLES["processing.anomaly"], r["dataset"]["name"], "", summary, tables, figures, caveats=_caveats(r)
     )
+
+
+# --- federated learning ------------------------------------------------------------------------------------
+
+KIND_TITLES["federated.benchmark"] = "Federated learning lab"
+
+
+@extractor("federated.benchmark")
+def federated(r: dict[str, Any]) -> Report:
+    names = r["names"]
+    strategies = list(names)
+    p = r["params"]
+    part = r["partition"]
+    how = {
+        "column": f"one farm per value of “{p.get('partition_column')}”",
+        "iid": "rows dealt out at random (IID)",
+        "dirichlet": f"non-IID, class shares drawn from Dirichlet(α = {p.get('alpha')})",
+    }[p["partition"]]
+    summary = [
+        _dataset_line(r),
+        f"{len(part['farms'])} farms, {how}; {round(100 * p['test_share'])}% of each farm's rows kept for testing. "
+        f"Model: {'softmax regression' if r['model']['kind'] == 'logistic' else 'MLP'} with {r['model']['parameters']} "
+        f"parameters ({r['model']['payload_bytes']} bytes per transfer).",
+        f"{p['rounds']} rounds of {p['local_epochs']} local epochs, {round(100 * p['client_fraction'])}% of farms per "
+        f"round, {p['runs']} seeded runs with identical splits, initial weights, schedules and shuffles for every "
+        "strategy.",
+    ]
+    tests = r.get("tests") or {}
+    for m, t in tests.items():
+        summary.append(f"{r['metrics'][m]['label']}: {_verdict(t, names)}")
+    keys = ["accuracy", "f1", "worst_farm", "farm_mb", "backhaul_mb", "time_s"]
+    decimals = {"farm_mb": 3, "backhaul_mb": 3, "time_s": 2}
+    tables = [
+        Table(
+            "strategies",
+            "Final results per strategy (mean ± 95% CI over the runs). Time is an estimate from assumed speeds.",
+            [Column("Strategy", kind="text")]
+            + [Column(r["metrics"][k]["label"], kind="ci", decimals=decimals.get(k, 3)) for k in keys],
+            [[names[s]] + [summary_to_ci(r["table"][s][k]) for k in keys] for s in strategies],
+        )
+    ]
+    rt = r.get("rounds_to_target")
+    if rt:
+        tables.append(
+            Table(
+                "rounds_to_target",
+                f"Rounds needed to reach {round(100 * p['target_share'])}% of the centralised accuracy of the "
+                "same run.",
+                [
+                    Column("Strategy", kind="text"),
+                    Column("Runs reaching it", decimals=0),
+                    Column("Rounds", kind="ci", decimals=1),
+                ],
+                [[names[s], v["reached"], summary_to_ci(v["summary"])] for s, v in rt.items()],
+            )
+        )
+    rounds = list(range(1, p["rounds"] + 1))
+    figures = [
+        Figure(
+            "accuracy_rounds",
+            "Accuracy on the common test set per round (mean and 95% CI band over the runs).",
+            "lines",
+            xlabel="Round",
+            ylabel="Accuracy",
+            series=[
+                Series(
+                    names[s],
+                    [float(x) for x in rounds],
+                    [c["mean"] for c in r["curves"][s]["accuracy"]],
+                    [c["ci_low"] for c in r["curves"][s]["accuracy"]],
+                    [c["ci_high"] for c in r["curves"][s]["accuracy"]],
+                )
+                for s in strategies
+            ],
+        )
+    ]
+    with_traffic = [s for s in strategies if r["curves"][s]["backhaul_mb"][-1] > 0]
+    if with_traffic:
+        figures.append(
+            Figure(
+                "backhaul",
+                "Cumulative fog-cloud traffic per round (mean over the runs).",
+                "lines",
+                xlabel="Round",
+                ylabel="Fog-cloud traffic (MB)",
+                series=[
+                    Series(names[s], [float(x) for x in rounds], r["curves"][s]["backhaul_mb"]) for s in with_traffic
+                ],
+            )
+        )
+    caveats = _caveats(r) + [
+        "Training times are estimates from the assumed device and link speeds in the settings, not measurements.",
+        "Farms are simulated by splitting one dataset; real farms differ in more ways than their class mix.",
+    ]
+    return Report(
+        KIND_TITLES["federated.benchmark"], f"Predicting {r['target']}", "", summary, tables, figures, caveats=caveats
+    )

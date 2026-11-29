@@ -1177,6 +1177,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/image-datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Image Datasets */
+        get: operations["list_image_datasets_api_image_datasets_get"];
+        put?: never;
+        /** Upload Image Dataset */
+        post: operations["upload_image_dataset_api_image_datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-datasets/{image_dataset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Image Dataset */
+        get: operations["get_image_dataset_api_image_datasets__image_dataset_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Image Dataset */
+        delete: operations["delete_image_dataset_api_image_datasets__image_dataset_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Image Dataset */
+        patch: operations["update_image_dataset_api_image_datasets__image_dataset_id__patch"];
+        trace?: never;
+    };
+    "/api/image-datasets/{image_dataset_id}/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Examples */
+        get: operations["examples_api_image_datasets__image_dataset_id__examples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ml/models/{model_id}/diagnose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Diagnose */
+        post: operations["diagnose_api_ml_models__model_id__diagnose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ml/models": {
         parameters: {
             query?: never;
@@ -1465,6 +1536,11 @@ export interface components {
              */
             correction: number;
         };
+        /** Body_diagnose_api_ml_models__model_id__diagnose_post */
+        Body_diagnose_api_ml_models__model_id__diagnose_post: {
+            /** Files */
+            files: string[];
+        };
         /** Body_import_entries_api_literature_import_post */
         Body_import_entries_api_literature_import_post: {
             /** File */
@@ -1513,6 +1589,33 @@ export interface components {
         };
         /** Body_upload_dataset_api_datasets_post */
         Body_upload_dataset_api_datasets_post: {
+            /** File */
+            file: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "real" | "synthetic" | "derived";
+            /**
+             * Source Note
+             * @default
+             */
+            source_note: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** Body_upload_image_dataset_api_image_datasets_post */
+        Body_upload_image_dataset_api_image_datasets_post: {
             /** File */
             file: string;
             /**
@@ -1777,6 +1880,21 @@ export interface components {
             interval_min?: number | null;
             config?: components["schemas"]["DeviceConfig"] | null;
         };
+        /** DiagnoseOut */
+        DiagnoseOut: {
+            /** Model Id */
+            model_id: string;
+            /** Model Name */
+            model_name: string;
+            /** Data Origin */
+            data_origin: string;
+            /** Results */
+            results: {
+                [key: string]: unknown;
+            }[];
+            /** Note */
+            note: string;
+        };
         /** Elevation */
         Elevation: {
             /** Elevation M */
@@ -1939,6 +2057,15 @@ export interface components {
             eta_min: number | null;
             /** Detected At */
             detected_at: number | null;
+        };
+        /** Example */
+        Example: {
+            /** File */
+            file: string;
+            /** Label */
+            label: string;
+            /** Thumbnail */
+            thumbnail: string;
         };
         /** ExperimentCreate */
         ExperimentCreate: {
@@ -2358,6 +2485,63 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** ImageDatasetOut */
+        ImageDatasetOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Images */
+            images: number;
+            /** Classes */
+            classes: {
+                [key: string]: number;
+            };
+            /** Grouped */
+            grouped: boolean;
+            /** Groups */
+            groups: number | null;
+            /** Skipped */
+            skipped: {
+                [key: string]: number;
+            };
+            /** Origin */
+            origin: string;
+            /** Source Note */
+            source_note: string;
+            /** Advice */
+            advice: {
+                [key: string]: string;
+            };
+            /** Sha256 */
+            sha256: string;
+            /** Created At */
+            created_at: string;
+        };
+        /** ImageDatasetPatch */
+        ImageDatasetPatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Origin */
+            origin?: ("real" | "synthetic" | "derived") | null;
+            /** Source Note */
+            source_note?: string | null;
+            /**
+             * Advice
+             * @description Advice per class, written by a person. Empty text removes it.
+             */
+            advice?: {
+                [key: string]: string;
+            } | null;
+        };
         /** ImportOut */
         ImportOut: {
             /** Added */
@@ -2564,8 +2748,15 @@ export interface components {
             };
             /** Data Origin */
             data_origin: string;
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "table" | "images";
             /** Dataset Id */
             dataset_id: string | null;
+            /** Image Dataset Id */
+            image_dataset_id: string | null;
             /** Dataset Name */
             dataset_name: string | null;
             /** Dataset Sha256 */
@@ -6228,6 +6419,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_image_datasets_api_image_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageDatasetOut"][];
+                };
+            };
+        };
+    };
+    upload_image_dataset_api_image_datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_image_dataset_api_image_datasets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageDatasetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_image_dataset_api_image_datasets__image_dataset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageDatasetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_image_dataset_api_image_datasets__image_dataset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_image_dataset_api_image_datasets__image_dataset_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageDatasetPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageDatasetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    examples_api_image_datasets__image_dataset_id__examples_get: {
+        parameters: {
+            query?: {
+                per_class?: number;
+            };
+            header?: never;
+            path: {
+                image_dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Example"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diagnose_api_ml_models__model_id__diagnose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_diagnose_api_ml_models__model_id__diagnose_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiagnoseOut"];
                 };
             };
             /** @description Validation Error */

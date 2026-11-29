@@ -25,7 +25,7 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | Area | What works |
 | --- | --- |
 | Web interface | Grouped navigation for all 27 planned pages, light/dark themes, English/Hindi, beginner and researcher modes, Ctrl+K search |
-| Algorithm catalogue | 92 entries (80 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
+| Algorithm catalogue | 93 entries (81 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
 | Jobs | Background execution in worker processes, live progress over WebSocket, cancellation, results on disk |
 | Data | SQLite database with automatic migrations; projects; per-user settings; audit log |
 | Access | Local single-user mode; roles and permissions (admin, researcher, farmer, expert) for shared deployments |
@@ -48,6 +48,7 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | Parameter sweeps (Phase 5b) | Vary one scenario setting (farms, load, fog servers...) or a policy parameter and compare algorithms at every value with CIs, tests against a reference and simulator run time; a Parameter sweep tab on the Performance evaluation page. Includes the H2 follow-up on static against anticipatory reservation. See [docs/sweeps.md](docs/sweeps.md) |
 | ML lab (Phase 6a) | Compare 9 classifiers or 8 regressors (with majority and mean baselines) on a registered dataset with seeded repeated k-fold cross-validation, preprocessing inside each fold, corrected confidence intervals and corrected resampled t-tests; confusion matrices, permutation importance, training time and model size; saved model versions that re-train reproducibly and predict new rows. See [docs/ml-lab.md](docs/ml-lab.md) |
 | Data processing lab (Phase 6a) | Data quality, correlations and PCA; k-means, hierarchical, fuzzy c-means and DBSCAN compared over the same seeded subsamples with silhouette, stability and agreement with known groups; robust z-score, Isolation Forest, LOF and One-Class SVM compared against known faults or by agreement and stability. A synthetic sample dataset is included. See [docs/data-processing.md](docs/data-processing.md) |
+| Crop health (Phase 6b) | Upload labelled leaf photos as a ZIP (folders or labels.csv with leaf groups); 58 colour, lesion, texture and shape measurements per photo on the CPU; classifiers compared with the ML lab's protocol, with grouped folds against near-duplicate photos; saved versions diagnose new photos with probabilities, cautions (no leaf, unlike the training photos, uncertain, seen in training) and only human-written advice. Synthetic leaves included, and a helper for PlantVillage. See [docs/crop-health.md](docs/crop-health.md) |
 | Command line | `uv run smartagri plugins list`, `uv run smartagri experiment run experiments/rural-baseline.yaml --out results/x`, `uv run smartagri plugins run simulation:ifogsim_eeg --out results/eeg` |
 
 ## Architecture

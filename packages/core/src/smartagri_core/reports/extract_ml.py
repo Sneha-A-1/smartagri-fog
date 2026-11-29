@@ -21,6 +21,14 @@ MAX_GROUPS = 8
 def _dataset_line(r: dict[str, Any]) -> str:
     d = r.get("dataset") or {}
     data = r.get("data") or {}
+    if r.get("input") == "images":
+        im = r.get("images") or {}
+        fam = ", ".join(f"{k.lower()} ({v})" for k, v in (im.get("families") or {}).items())
+        return (
+            f"Photo collection “{d.get('name', '?')}” (data origin: {d.get('origin', '?')}; SHA-256 "
+            f"{str(d.get('sha256', ''))[:12]}…): {im.get('count', '?')} photos used, resized to {im.get('size')} px, "
+            f"each described by {im.get('features')} measurements: {fam}."
+        )
     return (
         f"Dataset “{d.get('name', '?')}” (data origin: {d.get('origin', r.get('data_origin', '?'))}; "
         f"SHA-256 {str(d.get('sha256', ''))[:12]}…): "
@@ -208,8 +216,9 @@ def ml_benchmark(r: dict[str, Any]) -> Report:
         tables.append(
             Table(
                 "importance",
-                f"Permutation importance for {names[imp['model']]}: drop in {label[imp['metric']]} when an input is "
-                f"shuffled (mean ± SD over {imp['folds']} held-out folds × {imp['repeats']} shuffles).",
+                f"Permutation importance for {names[imp['model']]}: drop in {label[imp['metric']]} when "
+                f"{'a family of measurements' if imp.get('grouped') else 'an input'} is shuffled "
+                f"(mean ± SD over {imp['folds']} held-out folds × {imp['repeats']} shuffles).",
                 [Column("Input", kind="text"), Column("Mean drop", decimals=4), Column("SD", decimals=4)],
                 [[f["name"], f["mean"], f["std"]] for f in feats],
             )
@@ -236,6 +245,15 @@ def ml_benchmark(r: dict[str, Any]) -> Report:
     caveats = _caveats(r) + [
         "No hyperparameter tuning was done; all models used the parameters listed in the settings."
     ]
+    if r.get("input") == "images":
+        caveats.append(
+            "Measurements are hand-crafted colour, lesion, texture and shape descriptors of a leaf on a plain "
+            "background; accuracy on field photos with other backgrounds, cameras or crops is unknown."
+        )
+        if r["cv"].get("grouped"):
+            summary.append("Folds kept every group of photos (for example one leaf) on one side of each split.")
+        title = r.get("title", KIND_TITLES["ml.benchmark"])
+        return Report(title, "Leaf-image classification", "", summary, tables, figures, caveats=caveats)
     return Report(
         KIND_TITLES["ml.benchmark"],
         f"Predicting {r['target']} ({r['task']})",

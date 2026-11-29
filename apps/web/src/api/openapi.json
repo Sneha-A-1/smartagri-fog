@@ -4243,6 +4243,338 @@
         }
       }
     },
+    "/api/image-datasets": {
+      "get": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "List Image Datasets",
+        "operationId": "list_image_datasets_api_image_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImageDatasetOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Image Datasets Api Image Datasets Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Upload Image Dataset",
+        "operationId": "upload_image_dataset_api_image_datasets_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_image_dataset_api_image_datasets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageDatasetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/image-datasets/{image_dataset_id}": {
+      "get": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Get Image Dataset",
+        "operationId": "get_image_dataset_api_image_datasets__image_dataset_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "image_dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Image Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageDatasetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Update Image Dataset",
+        "operationId": "update_image_dataset_api_image_datasets__image_dataset_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "image_dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Image Dataset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageDatasetPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageDatasetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Delete Image Dataset",
+        "operationId": "delete_image_dataset_api_image_datasets__image_dataset_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "image_dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Image Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/image-datasets/{image_dataset_id}/examples": {
+      "get": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Examples",
+        "operationId": "examples_api_image_datasets__image_dataset_id__examples_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "image_dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Image Dataset Id"
+            }
+          },
+          {
+            "name": "per_class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 4,
+              "title": "Per Class"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Example"
+                  },
+                  "title": "Response Examples Api Image Datasets  Image Dataset Id  Examples Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ml/models/{model_id}/diagnose": {
+      "post": {
+        "tags": [
+          "crop health"
+        ],
+        "summary": "Diagnose",
+        "operationId": "diagnose_api_ml_models__model_id__diagnose_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_diagnose_api_ml_models__model_id__diagnose_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnoseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ml/models": {
       "get": {
         "tags": [
@@ -5212,6 +5544,23 @@
         ],
         "title": "BalanceDayOut"
       },
+      "Body_diagnose_api_ml_models__model_id__diagnose_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_diagnose_api_ml_models__model_id__diagnose_post"
+      },
       "Body_import_entries_api_literature_import_post": {
         "properties": {
           "file": {
@@ -5378,6 +5727,56 @@
           "origin"
         ],
         "title": "Body_upload_dataset_api_datasets_post"
+      },
+      "Body_upload_image_dataset_api_image_datasets_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "real",
+              "synthetic",
+              "derived"
+            ],
+            "title": "Origin"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "origin"
+        ],
+        "title": "Body_upload_image_dataset_api_image_datasets_post"
       },
       "CropOut": {
         "properties": {
@@ -6054,6 +6453,43 @@
         "type": "object",
         "title": "DevicePatch"
       },
+      "DiagnoseOut": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "data_origin": {
+            "type": "string",
+            "title": "Data Origin"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id",
+          "model_name",
+          "data_origin",
+          "results",
+          "note"
+        ],
+        "title": "DiagnoseOut"
+      },
       "Elevation": {
         "properties": {
           "elevation_m": {
@@ -6637,6 +7073,29 @@
           "detected_at"
         ],
         "title": "EventOut"
+      },
+      "Example": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "thumbnail": {
+            "type": "string",
+            "title": "Thumbnail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "label",
+          "thumbnail"
+        ],
+        "title": "Example"
       },
       "ExperimentCreate": {
         "properties": {
@@ -7676,6 +8135,177 @@
         ],
         "title": "Health"
       },
+      "ImageDatasetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "images": {
+            "type": "integer",
+            "title": "Images"
+          },
+          "classes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Classes"
+          },
+          "grouped": {
+            "type": "boolean",
+            "title": "Grouped"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groups"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Skipped"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "advice": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Advice"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "filename",
+          "size_bytes",
+          "images",
+          "classes",
+          "grouped",
+          "groups",
+          "skipped",
+          "origin",
+          "source_note",
+          "advice",
+          "sha256",
+          "created_at"
+        ],
+        "title": "ImageDatasetOut"
+      },
+      "ImageDatasetPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "real",
+                  "synthetic",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          },
+          "advice": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advice",
+            "description": "Advice per class, written by a person. Empty text removes it."
+          }
+        },
+        "type": "object",
+        "title": "ImageDatasetPatch"
+      },
       "ImportOut": {
         "properties": {
           "added": {
@@ -8209,6 +8839,14 @@
             "type": "string",
             "title": "Data Origin"
           },
+          "input": {
+            "type": "string",
+            "enum": [
+              "table",
+              "images"
+            ],
+            "title": "Input"
+          },
           "dataset_id": {
             "anyOf": [
               {
@@ -8219,6 +8857,17 @@
               }
             ],
             "title": "Dataset Id"
+          },
+          "image_dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Dataset Id"
           },
           "dataset_name": {
             "anyOf": [
@@ -8271,7 +8920,9 @@
           "metrics",
           "params",
           "data_origin",
+          "input",
           "dataset_id",
+          "image_dataset_id",
           "dataset_name",
           "dataset_sha256",
           "dataset_available",

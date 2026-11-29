@@ -35,13 +35,14 @@ from sklearn.metrics import (
     balanced_accuracy_score,
     confusion_matrix,
     f1_score,
+    get_scorer,
     mean_absolute_error,
     precision_recall_fscore_support,
     r2_score,
     roc_auc_score,
     root_mean_squared_error,
 )
-from sklearn.model_selection import RepeatedKFold, RepeatedStratifiedKFold
+from sklearn.model_selection import RepeatedKFold, RepeatedStratifiedKFold, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 
 from smartagri_core import __version__
@@ -133,6 +134,8 @@ class Prepared:
     y: np.ndarray
     classes: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    groups: np.ndarray | None = None  # rows of one group (for example one leaf) never span train and test
+    importance_groups: dict[str, list[int]] | None = None  # permute these columns together (feature families)
 
 
 def decide_task(table: Table, target: str, requested: str) -> Task:
@@ -194,7 +197,7 @@ def prepare(p: MlLabParams) -> Prepared:
     return Prepared(table, digest, task, frame, y, classes, notes + frame.notes)
 
 
-def _pipeline(prep: Prepared, p: MlLabParams, kind: str, key: str) -> Pipeline:
+def _pipeline(prep: Prepared, p: Any, kind: str, key: str) -> Pipeline:
     return Pipeline(
         [
             ("prep", preprocessor(prep.frame, p.impute, p.scaling)),
@@ -267,192 +270,250 @@ class MlLab:
         p = self.p
         progress(0.01, "Reading the dataset")
         prep = prepare(p)
-        task, frame, y = prep.task, prep.frame, prep.y
-        kind = "classifier" if task == "classification" else "regressor"
-        models = list(p.models or DEFAULT_MODELS[task])
-        missing = [m for m in models if not _exists(kind, m)]
-        if missing:
-            raise ValueError(f"Not available as a {kind}: {', '.join(missing)} (the target makes this a {task} task)")
-        reg = get_registry()
-        names = {m: reg.get(f"{kind}:{m}").name for m in models}
-        metrics = [k for k, v in METRICS.items() if v[2] == task]
-        pipes = {m: _pipeline(prep, p, kind, m) for m in models}
-        X = frame.X
-        cv = (
-            RepeatedStratifiedKFold(n_splits=p.folds, n_repeats=p.repeats, random_state=p.seed)
-            if task == "classification"
-            else RepeatedKFold(n_splits=p.folds, n_repeats=p.repeats, random_state=p.seed)
-        )
-        splits = list(cv.split(X, y))
-        ratio = 1.0 / (p.folds - 1)
-        scores = {m: {k: [] for k in metrics} for m in models}
-        fit_s = {m: [] for m in models}
-        pred_ms = {m: [] for m in models}
-        size = {}
-        oof = {m: np.empty(frame.n, dtype=object if task == "classification" else float) for m in models}
-        warned: Counter[str] = Counter()
-        total = len(splits) * len(models)
-        done = 0
-        for i, (tr, te) in enumerate(splits):
-            for m in models:
-                est = clone(pipes[m])
-                with warnings.catch_warnings(record=True) as caught:
-                    warnings.simplefilter("always", ConvergenceWarning)
-                    warnings.simplefilter("ignore", UndefinedMetricWarning)
-                    t0 = time.perf_counter()
-                    est.fit(X[tr], y[tr])
-                    t1 = time.perf_counter()
-                    pred = est.predict(X[te])
-                    t2 = time.perf_counter()
-                    s = _scores(task, est, X[te], y[te], pred)
-                if any(issubclass(w.category, ConvergenceWarning) for w in caught):
-                    warned[m] += 1
-                fit_s[m].append(t1 - t0)
-                pred_ms[m].append((t2 - t1) * 1000.0 * 1000.0 / max(len(te), 1))
-                for k in metrics:
-                    scores[m][k].append(s[k])
-                if i < p.folds:
-                    oof[m][te] = pred
-                if i == 0:
-                    size[m] = len(pickle.dumps(est))
-                done += 1
-                progress(0.02 + 0.88 * done / total, f"Fold {i + 1} of {len(splits)}: {names[m]}")
-
-        primary = PRIMARY[task]
-        hib = METRICS[primary][1]
-        table = {m: {k: cv_summary(scores[m][k], ratio) for k in metrics} for m in models}
-
-        def key_of(m: str) -> float:
-            v = table[m][primary]["mean"]
-            return -math.inf if math.isnan(v) else (v if hib else -v)
-
-        reference = p.reference if p.reference in models else max(models, key=key_of)
-        tests = (
-            {
-                k: compare_cv_to_reference({m: scores[m][k] for m in models}, reference, METRICS[k][1], ratio)
-                for k in metrics
-            }
-            if len(models) > 1
-            else None
-        )
-        notes = list(prep.notes)
-        for m, c in warned.items():
-            notes.append(f"{names[m]} did not converge in {c} of {len(splits)} folds; consider more iterations.")
-        if all(math.isnan(v) for m in models for v in scores[m].get("roc_auc", [0.0])):
-            notes.append("ROC AUC could not be computed (no model gave class probabilities).")
-
-        result: dict[str, Any] = {
-            "kind": "ml.benchmark",
+        result = evaluate(prep, p, progress)
+        result = {
             "title": f"ML lab: predicting {p.target}",
             "data_origin": p.source.origin if p.source else "real",
             "dataset": dataset_info(p.source, prep.digest, prep.table),  # type: ignore[arg-type]
             "params": p.model_dump(mode="json", exclude={"source"}),
-            "task": task,
-            "target": p.target,
-            "data": frame.describe(),
-            "cv": {
-                "folds": p.folds,
-                "repeats": p.repeats,
-                "splits": len(splits),
-                "test_train_ratio": ratio,
-                "seed": p.seed,
-                "stratified": task == "classification",
-            },
-            "metrics": [{"key": k, "label": METRICS[k][0], "higher_is_better": METRICS[k][1]} for k in metrics],
-            "primary": primary,
-            "models": [
-                {
-                    "key": m,
-                    "name": names[m],
-                    "params": reg.get(f"{kind}:{m}")
-                    .validate_params(p.model_params.get(m) or {})
-                    .model_dump(mode="json"),
-                }
-                for m in models
-            ],
-            "scores": scores,
-            "table": table,
-            "timing": {
-                m: {"fit_s": summarize(fit_s[m]), "predict_ms_per_1000": summarize(pred_ms[m]), "size_bytes": size[m]}
-                for m in models
-            },
-            "reference": reference,
-            "baseline": BASELINES[task] if BASELINES[task] in models else None,
-            "tests": tests,
-            "notes": notes,
-        }
-        if task == "classification":
-            labels = prep.classes
-            result["classes"] = labels
-            result["class_counts"] = {c: int(n) for c, n in sorted(Counter(y.tolist()).items())}
-            result["confusion"] = {m: confusion_matrix(y, oof[m].astype(str), labels=labels).tolist() for m in models}
-            per_class = {}
-            for m in models:
-                pr, rc, f1, sup = precision_recall_fscore_support(y, oof[m].astype(str), labels=labels, zero_division=0)
-                per_class[m] = {
-                    c: {"precision": float(a), "recall": float(b), "f1": float(f), "support": int(s)}
-                    for c, a, b, f, s in zip(labels, pr, rc, f1, sup, strict=True)
-                }
-            result["per_class"] = per_class
-        else:
-            idx = subsample(frame.n, MAX_POINTS, p.seed)
-            result["points"] = {
-                "actual": [float(v) for v in y[idx]],
-                "predicted": {m: [finite(float(v)) for v in oof[m][idx]] for m in models},
-            }
-        result["oof_note"] = (
-            "Confusion matrices and predicted-vs-actual points use the out-of-fold predictions of the first repetition."
-        )
-        if p.importance:
-            progress(0.92, f"Input importance for {names[reference]}")
-            result["importance"] = self._importance(prep, kind, reference, splits[: p.folds])
-        best = table[reference][primary]
-        result["summary"] = {
-            "task": task,
-            "rows": frame.n,
-            "models": len(models),
-            "reference": names[reference],
-            primary: finite(best["mean"]),
-        }
-        result["provenance"] = {
-            "smartagri_core": __version__,
-            "scikit_learn": sklearn.__version__,
-            "numpy": np.__version__,
-            "dataset_sha256": prep.digest,
+            **result,
         }
         result["runtime_s"] = time.perf_counter() - t_start
         progress(1.0, "Done")
         return result
 
-    def _importance(
-        self, prep: Prepared, kind: str, model: str, splits: list[tuple[np.ndarray, np.ndarray]]
-    ) -> dict[str, Any]:
-        """Permutation importance on the held-out folds of the first repetition (drop in the main metric)."""
-        p = self.p
-        X, y = prep.frame.X, prep.y
-        per_col: list[list[float]] = [[] for _ in prep.frame.columns]
-        for j, (tr, te) in enumerate(splits):
-            est = _pipeline(prep, p, kind, model).fit(X[tr], y[tr])
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                r = permutation_importance(
-                    est, X[te], y[te], scoring=SCORER[prep.task], n_repeats=5, random_state=p.seed + j, n_jobs=1
-                )
-            for c in range(len(per_col)):
-                per_col[c] += [float(v) for v in r.importances[c]]
-        rows = [
-            {"name": name, "mean": float(np.mean(v)), "std": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0}
-            for name, v in zip(prep.frame.columns, per_col, strict=True)
-        ]
-        rows.sort(key=lambda r: -r["mean"])
-        return {
-            "model": model,
-            "metric": PRIMARY[prep.task],
-            "repeats": 5,
-            "folds": len(splits),
-            "features": rows,
-            "note": "Mean drop in the main metric when one input column is shuffled in the held-out fold.",
+
+def splits_for(prep: Prepared, folds: int, repeats: int, seed: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """The seeded folds every model shares. With groups, each repetition is a shuffled stratified group k-fold."""
+    X, y = prep.frame.X, prep.y
+    if prep.groups is not None:
+        out: list[tuple[np.ndarray, np.ndarray]] = []
+        for r in range(repeats):
+            cv = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed + r)
+            out += list(cv.split(X, y, prep.groups))
+        return out
+    cv = (
+        RepeatedStratifiedKFold(n_splits=folds, n_repeats=repeats, random_state=seed)
+        if prep.task == "classification"
+        else RepeatedKFold(n_splits=folds, n_repeats=repeats, random_state=seed)
+    )
+    return list(cv.split(X, y))
+
+
+def evaluate(
+    prep: Prepared, p: Any, progress: ProgressReporter = null_progress, oof_out: dict[str, np.ndarray] | None = None
+) -> dict[str, Any]:
+    """Cross-validate the chosen models on prepared data. ``p`` carries models, model_params, reference, folds,
+    repeats, seed, impute, scaling, importance and target (MlLabParams or an analysis with the same fields)."""
+    task, frame, y = prep.task, prep.frame, prep.y
+    kind = "classifier" if task == "classification" else "regressor"
+    models = list(p.models or DEFAULT_MODELS[task])
+    missing = [m for m in models if not _exists(kind, m)]
+    if missing:
+        raise ValueError(f"Not available as a {kind}: {', '.join(missing)} (the target makes this a {task} task)")
+    reg = get_registry()
+    names = {m: reg.get(f"{kind}:{m}").name for m in models}
+    metrics = [k for k, v in METRICS.items() if v[2] == task]
+    pipes = {m: _pipeline(prep, p, kind, m) for m in models}
+    X = frame.X
+    splits = splits_for(prep, p.folds, p.repeats, p.seed)
+    ratio = 1.0 / (p.folds - 1)
+    scores = {m: {k: [] for k in metrics} for m in models}
+    fit_s = {m: [] for m in models}
+    pred_ms = {m: [] for m in models}
+    size = {}
+    oof = {m: np.empty(frame.n, dtype=object if task == "classification" else float) for m in models}
+    warned: Counter[str] = Counter()
+    total = len(splits) * len(models)
+    done = 0
+    for i, (tr, te) in enumerate(splits):
+        for m in models:
+            est = clone(pipes[m])
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", ConvergenceWarning)
+                warnings.simplefilter("ignore", UndefinedMetricWarning)
+                t0 = time.perf_counter()
+                est.fit(X[tr], y[tr])
+                t1 = time.perf_counter()
+                pred = est.predict(X[te])
+                t2 = time.perf_counter()
+                s = _scores(task, est, X[te], y[te], pred)
+            if any(issubclass(w.category, ConvergenceWarning) for w in caught):
+                warned[m] += 1
+            fit_s[m].append(t1 - t0)
+            pred_ms[m].append((t2 - t1) * 1000.0 * 1000.0 / max(len(te), 1))
+            for k in metrics:
+                scores[m][k].append(s[k])
+            if i < p.folds:
+                oof[m][te] = pred
+            if i == 0:
+                size[m] = len(pickle.dumps(est))
+            done += 1
+            progress(0.02 + 0.88 * done / total, f"Fold {i + 1} of {len(splits)}: {names[m]}")
+
+    if oof_out is not None:
+        oof_out.update(oof)
+    primary = PRIMARY[task]
+    hib = METRICS[primary][1]
+    table = {m: {k: cv_summary(scores[m][k], ratio) for k in metrics} for m in models}
+
+    def key_of(m: str) -> float:
+        v = table[m][primary]["mean"]
+        return -math.inf if math.isnan(v) else (v if hib else -v)
+
+    reference = p.reference if p.reference in models else max(models, key=key_of)
+    tests = (
+        {
+            k: compare_cv_to_reference({m: scores[m][k] for m in models}, reference, METRICS[k][1], ratio)
+            for k in metrics
         }
+        if len(models) > 1
+        else None
+    )
+    notes = list(prep.notes)
+    for m, c in warned.items():
+        notes.append(f"{names[m]} did not converge in {c} of {len(splits)} folds; consider more iterations.")
+    if all(math.isnan(v) for m in models for v in scores[m].get("roc_auc", [0.0])):
+        notes.append("ROC AUC could not be computed (no model gave class probabilities).")
+
+    result: dict[str, Any] = {
+        "kind": "ml.benchmark",
+        "task": task,
+        "target": p.target,
+        "data": frame.describe(),
+        "cv": {
+            "folds": p.folds,
+            "repeats": p.repeats,
+            "splits": len(splits),
+            "test_train_ratio": ratio,
+            "seed": p.seed,
+            "stratified": task == "classification",
+            "grouped": prep.groups is not None,
+        },
+        "metrics": [{"key": k, "label": METRICS[k][0], "higher_is_better": METRICS[k][1]} for k in metrics],
+        "primary": primary,
+        "models": [
+            {
+                "key": m,
+                "name": names[m],
+                "params": reg.get(f"{kind}:{m}").validate_params(p.model_params.get(m) or {}).model_dump(mode="json"),
+            }
+            for m in models
+        ],
+        "scores": scores,
+        "table": table,
+        "timing": {
+            m: {"fit_s": summarize(fit_s[m]), "predict_ms_per_1000": summarize(pred_ms[m]), "size_bytes": size[m]}
+            for m in models
+        },
+        "reference": reference,
+        "baseline": BASELINES[task] if BASELINES[task] in models else None,
+        "tests": tests,
+        "notes": notes,
+    }
+    if task == "classification":
+        labels = prep.classes
+        result["classes"] = labels
+        result["class_counts"] = {c: int(n) for c, n in sorted(Counter(y.tolist()).items())}
+        result["confusion"] = {m: confusion_matrix(y, oof[m].astype(str), labels=labels).tolist() for m in models}
+        per_class = {}
+        for m in models:
+            pr, rc, f1, sup = precision_recall_fscore_support(y, oof[m].astype(str), labels=labels, zero_division=0)
+            per_class[m] = {
+                c: {"precision": float(a), "recall": float(b), "f1": float(f), "support": int(s)}
+                for c, a, b, f, s in zip(labels, pr, rc, f1, sup, strict=True)
+            }
+        result["per_class"] = per_class
+    else:
+        idx = subsample(frame.n, MAX_POINTS, p.seed)
+        result["points"] = {
+            "actual": [float(v) for v in y[idx]],
+            "predicted": {m: [finite(float(v)) for v in oof[m][idx]] for m in models},
+        }
+    result["oof_note"] = (
+        "Confusion matrices and predicted-vs-actual points use the out-of-fold predictions of the first repetition."
+    )
+    if p.importance:
+        progress(0.92, f"Input importance for {names[reference]}")
+        result["importance"] = _importance(prep, p, kind, reference, splits[: p.folds])
+    best = table[reference][primary]
+    result["summary"] = {
+        "task": task,
+        "rows": frame.n,
+        "models": len(models),
+        "reference": names[reference],
+        primary: finite(best["mean"]),
+    }
+    result["provenance"] = {
+        "smartagri_core": __version__,
+        "scikit_learn": sklearn.__version__,
+        "numpy": np.__version__,
+        "dataset_sha256": prep.digest,
+    }
+    return result
+
+
+def _group_importance(
+    prep: Prepared, p: Any, kind: str, model: str, splits: list[tuple[np.ndarray, np.ndarray]]
+) -> dict[str, Any]:
+    """Permutation importance of feature families: the columns of a family are shuffled together."""
+    groups = prep.importance_groups or {}
+    X, y = prep.frame.X, prep.y
+    scorer = get_scorer(SCORER[prep.task])
+    drops: dict[str, list[float]] = {g: [] for g in groups}
+    for j, (tr, te) in enumerate(splits):
+        est = _pipeline(prep, p, kind, model).fit(X[tr], y[tr])
+        base = scorer(est, X[te], y[te])
+        rng = np.random.default_rng([p.seed, j, 0x1A])
+        for g, cols in groups.items():
+            for _ in range(5):
+                Xp = X[te].copy()
+                order = rng.permutation(len(te))
+                Xp[:, cols] = Xp[order][:, cols]
+                drops[g].append(float(base - scorer(est, Xp, y[te])))
+    rows = [{"name": g, "mean": float(np.mean(v)), "std": float(np.std(v, ddof=1))} for g, v in drops.items()]
+    rows.sort(key=lambda r: -r["mean"])
+    return {
+        "model": model,
+        "metric": PRIMARY[prep.task],
+        "repeats": 5,
+        "folds": len(splits),
+        "features": rows,
+        "grouped": True,
+        "note": "Mean drop in the main metric when one family of measurements is shuffled in the held-out fold.",
+    }
+
+
+def _importance(
+    prep: Prepared, p: Any, kind: str, model: str, splits: list[tuple[np.ndarray, np.ndarray]]
+) -> dict[str, Any]:
+    """Permutation importance on the held-out folds of the first repetition (drop in the main metric)."""
+    if prep.importance_groups:
+        return _group_importance(prep, p, kind, model, splits)
+    X, y = prep.frame.X, prep.y
+    per_col: list[list[float]] = [[] for _ in prep.frame.columns]
+    for j, (tr, te) in enumerate(splits):
+        est = _pipeline(prep, p, kind, model).fit(X[tr], y[tr])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            r = permutation_importance(
+                est, X[te], y[te], scoring=SCORER[prep.task], n_repeats=5, random_state=p.seed + j, n_jobs=1
+            )
+        for c in range(len(per_col)):
+            per_col[c] += [float(v) for v in r.importances[c]]
+    rows = [
+        {"name": name, "mean": float(np.mean(v)), "std": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0}
+        for name, v in zip(prep.frame.columns, per_col, strict=True)
+    ]
+    rows.sort(key=lambda r: -r["mean"])
+    return {
+        "model": model,
+        "metric": PRIMARY[prep.task],
+        "repeats": 5,
+        "folds": len(splits),
+        "features": rows,
+        "note": "Mean drop in the main metric when one input column is shuffled in the held-out fold.",
+    }
 
 
 # --- saved model versions: deterministic re-training and prediction ------------------------------------

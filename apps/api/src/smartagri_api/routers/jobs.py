@@ -16,7 +16,7 @@ from smartagri_api.config import Settings, get_settings
 from smartagri_api.db import get_session
 from smartagri_api.deps import audit, require
 from smartagri_api.jobs.runner import FINAL_STATES, JobRunner, job_to_dict
-from smartagri_api.models import Job, Project, User
+from smartagri_api.models import Dataset, Job, Project, User
 from smartagri_api.schemas import JobCreate, JobOut
 
 router = APIRouter(tags=["jobs"])
@@ -24,6 +24,37 @@ router = APIRouter(tags=["jobs"])
 
 def get_runner(request: Request) -> JobRunner:
     return request.app.state.job_runner
+
+
+def _reads_dataset(spec: Any) -> bool:
+    fields = spec.params_model.model_fields
+    return "dataset_id" in fields and "source" in fields
+
+
+def attach_dataset(session: Session, params: dict[str, Any]) -> dict[str, Any]:
+    """Point an analysis at a registered dataset's file. A client-supplied ``source`` is always replaced, so a
+    browser can never make a job read an arbitrary file on the server."""
+    from smartagri_api.routers.datasets import dataset_dir
+
+    params = {**params, "source": None}
+    dataset_id = params.get("dataset_id")
+    if not dataset_id:
+        raise HTTPException(422, "Choose a registered dataset (Data acquisition page)")
+    d = session.get(Dataset, dataset_id)
+    if d is None:
+        raise HTTPException(404, "Dataset not found")
+    path = dataset_dir(d.id) / d.filename
+    if not path.is_file():
+        raise HTTPException(410, "The dataset's file is missing from the data folder")
+    params["source"] = {
+        "dataset_id": d.id,
+        "name": d.name,
+        "path": str(path),
+        "sheet": d.sheet,
+        "origin": d.origin if d.origin in ("real", "synthetic", "derived") else "real",
+        "sha256": d.sha256,
+    }
+    return params
 
 
 @router.post("/jobs", response_model=JobOut, status_code=201)
@@ -49,6 +80,8 @@ def create_job(
         )
     try:
         params = spec.validate_params(body.params).model_dump(mode="json")
+        if _reads_dataset(spec):
+            params = spec.validate_params(attach_dataset(session, params)).model_dump(mode="json")
     except ValidationError as exc:
         raise HTTPException(422, [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]) from None
     if body.project_id and session.get(Project, body.project_id) is None:

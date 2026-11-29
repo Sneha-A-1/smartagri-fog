@@ -44,7 +44,13 @@ def build_report(result: dict[str, Any]) -> Report:
     report.data_origin = str(result.get("data_origin", "unknown"))
     report.params = report.params or dict(result.get("params") or result.get("spec") or {})
     report.provenance = report.provenance or dict(result.get("provenance") or {})
-    if report.data_origin in ("synthetic", "simulated"):
+    if result.get("dataset") and report.data_origin == "synthetic":
+        report.caveats.insert(
+            0,
+            "The dataset was declared synthetic by whoever registered it; these results describe that synthetic "
+            "data, not measured field conditions.",
+        )
+    elif report.data_origin in ("synthetic", "simulated"):
         report.caveats.insert(
             0,
             "All values come from simulation with synthetic workloads (data origin: "

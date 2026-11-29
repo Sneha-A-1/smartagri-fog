@@ -25,7 +25,7 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | Area | What works |
 | --- | --- |
 | Web interface | Grouped navigation for all 27 planned pages, light/dark themes, English/Hindi, beginner and researcher modes, Ctrl+K search |
-| Algorithm catalogue | 74 entries (51 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
+| Algorithm catalogue | 92 entries (80 implemented) with status badges and roadmap phases; forms generated from parameter schemas |
 | Jobs | Background execution in worker processes, live progress over WebSocket, cancellation, results on disk |
 | Data | SQLite database with automatic migrations; projects; per-user settings; audit log |
 | Access | Local single-user mode; roles and permissions (admin, researcher, farmer, expert) for shared deployments |
@@ -46,6 +46,8 @@ Full instructions: [docs/getting-started.md](docs/getting-started.md).
 | AURA, the proposed scheduler (Phase 4d) | Two tiers (online urgent placement by AoI-aware decision value; NSGA-II for strategic tasks), anticipatory reservation from early warnings, replication of critical tasks; five ablations; a Performance evaluation page that runs AURA against the baselines on every scenario and checks hypotheses H1 to H4. See [docs/aura.md](docs/aura.md) |
 | Reports and exports (Phase 5a) | For any finished job: a PDF report, LaTeX tables and vector figures for Overleaf, an Excel workbook, and a reproducibility bundle with data, versions and the re-run command; also `smartagri report` on the command line. See [docs/reports.md](docs/reports.md) |
 | Parameter sweeps (Phase 5b) | Vary one scenario setting (farms, load, fog servers...) or a policy parameter and compare algorithms at every value with CIs, tests against a reference and simulator run time; a Parameter sweep tab on the Performance evaluation page. Includes the H2 follow-up on static against anticipatory reservation. See [docs/sweeps.md](docs/sweeps.md) |
+| ML lab (Phase 6a) | Compare 9 classifiers or 8 regressors (with majority and mean baselines) on a registered dataset with seeded repeated k-fold cross-validation, preprocessing inside each fold, corrected confidence intervals and corrected resampled t-tests; confusion matrices, permutation importance, training time and model size; saved model versions that re-train reproducibly and predict new rows. See [docs/ml-lab.md](docs/ml-lab.md) |
+| Data processing lab (Phase 6a) | Data quality, correlations and PCA; k-means, hierarchical, fuzzy c-means and DBSCAN compared over the same seeded subsamples with silhouette, stability and agreement with known groups; robust z-score, Isolation Forest, LOF and One-Class SVM compared against known faults or by agreement and stability. A synthetic sample dataset is included. See [docs/data-processing.md](docs/data-processing.md) |
 | Command line | `uv run smartagri plugins list`, `uv run smartagri experiment run experiments/rural-baseline.yaml --out results/x`, `uv run smartagri plugins run simulation:ifogsim_eeg --out results/eeg` |
 
 ## Architecture

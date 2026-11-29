@@ -648,3 +648,45 @@ export const useReportPreview = (jobId: string) =>
     queryFn: async () =>
       (await unwrap(api.GET("/api/reports/{job_id}/preview", { params: { path: { job_id: jobId } } }))) as unknown as ReportPreview,
   });
+
+// --- ML lab: saved model versions -------------------------------------------------------------------------
+
+export const useMlModels = () => useQuery({ queryKey: ["ml-models"], queryFn: () => unwrap(api.GET("/api/ml/models")) });
+
+export function useSaveMlModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { job_id: string; model_key: string; name: string; description?: string }) =>
+      unwrap(api.POST("/api/ml/models", { body: { description: "", ...body } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ml-models"] }),
+  });
+}
+
+export function useDeleteMlModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.DELETE("/api/ml/models/{model_id}", { params: { path: { model_id: id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ml-models"] }),
+  });
+}
+
+export const usePredict = () =>
+  useMutation({
+    mutationFn: ({ id, rows }: { id: string; rows: Record<string, unknown>[] }) =>
+      unwrap(api.POST("/api/ml/models/{model_id}/predict", { params: { path: { model_id: id } }, body: { rows } })),
+  });
+
+export const usePredictFile = () =>
+  useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) => {
+      const form = new FormData();
+      form.append("file", file);
+      return unwrap(
+        api.POST("/api/ml/models/{model_id}/predict-file", {
+          params: { path: { model_id: id } },
+          body: form as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
+  });

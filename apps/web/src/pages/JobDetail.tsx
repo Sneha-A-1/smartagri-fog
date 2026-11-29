@@ -28,6 +28,10 @@ import {
 import { type AuraEvaluationResult, AuraEvaluationView } from "@/components/AuraResults";
 import { OriginBadge } from "@/components/StatusBadge";
 import { type SweepResult, SweepView } from "@/components/SweepResults";
+import { type MlResult, MlResultsView } from "@/components/MlResults";
+import {
+  type AnomalyResult, AnomalyView, type ClusteringResult, ClusteringView, type ReductionResult, ReductionView,
+} from "@/components/ProcessingResults";
 import { formatDuration, formatTime } from "@/lib/format";
 
 type SoilResult = {
@@ -159,6 +163,10 @@ export default function JobDetail() {
       {kind === "simulation.dqn_training" && <DQNTrainingView result={result as DQNTrainingResult} />}
       {kind === "simulation.aura_evaluation" && <AuraEvaluationView result={result as AuraEvaluationResult} />}
       {kind === "simulation.sweep" && <SweepView result={result as SweepResult} />}
+      {kind === "ml.benchmark" && <MlResultsView result={result as MlResult} jobId={job.id} />}
+      {kind === "processing.reduction" && <ReductionView result={result as ReductionResult} />}
+      {kind === "processing.clustering" && <ClusteringView result={result as ClusteringResult} />}
+      {kind === "processing.anomaly" && <AnomalyView result={result as AnomalyResult} />}
 
       <ParamsSection params={job.params} />
     </article>

@@ -218,3 +218,73 @@ def compare_to_reference(
             }
         )
     return {"reference": reference, "higher_is_better": higher_is_better, "n": len(ref), "rows": rows}
+
+
+# --- cross-validation scores ---------------------------------------------------------------------------
+#
+# Fold scores from (repeated) k-fold cross-validation are not independent: training sets overlap, so the plain
+# t interval and t-test are too optimistic. Nadeau & Bengio (Machine Learning, 2003) correct the variance by
+# (1/n + n_test/n_train); Bouckaert & Frank (PAKDD 2004) show the corrected test on repeated k-fold has an
+# acceptable type I error. Both functions below use that correction.
+
+
+def cv_summary(values: Sequence[float], test_train_ratio: float, confidence: float = 0.95) -> dict[str, float]:
+    """Mean and a corrected Student-t confidence interval for fold scores of repeated k-fold cross-validation."""
+    out = summarize(values, confidence)
+    n = out["n"]
+    if n >= 2:
+        se = math.sqrt((1.0 / n + test_train_ratio) * out["std"] ** 2)
+        half = float(sps.t.ppf((1 + confidence) / 2, n - 1) * se)
+        out |= {"ci_low": out["mean"] - half, "ci_high": out["mean"] + half, "half_width": half}
+    return out
+
+
+def corrected_ttest(a: Sequence[float], b: Sequence[float], test_train_ratio: float) -> tuple[float, float]:
+    """Corrected resampled t-test for paired fold scores. Returns (mean of a - b, two-sided p-value)."""
+    x, y = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    mask = ~(np.isnan(x) | np.isnan(y))
+    d = x[mask] - y[mask]
+    n = d.size
+    if n < 2:
+        return (float(d.mean()) if n else math.nan), 1.0
+    mean = float(d.mean())
+    var = float(d.var(ddof=1))
+    if var == 0.0:
+        return mean, (1.0 if mean == 0.0 else 0.0)
+    t = mean / math.sqrt((1.0 / n + test_train_ratio) * var)
+    return mean, float(2 * sps.t.sf(abs(t), n - 1))
+
+
+def compare_cv_to_reference(
+    samples: dict[str, Sequence[float]],
+    reference: str,
+    higher_is_better: bool,
+    test_train_ratio: float,
+    alpha: float = ALPHA,
+) -> dict[str, Any]:
+    """The reference model against each other one on the same folds: corrected t-tests, Holm-corrected."""
+    ref = samples[reference]
+    others = [k for k in samples if k != reference]
+    tests = [corrected_ttest(ref, samples[k], test_train_ratio) for k in others]
+    adjusted = holm([p for _, p in tests]) if tests else []
+    rows = []
+    for k, (diff, p), ph in zip(others, tests, adjusted, strict=True):
+        sig = ph < alpha and not math.isnan(diff)
+        ref_better = diff > 0 if higher_is_better else diff < 0
+        rows.append(
+            {
+                "other": k,
+                "mean_difference": diff,
+                "p_value": p,
+                "p_holm": ph,
+                "significant": sig,
+                "outcome": ("better" if ref_better else "worse") if sig else "no significant difference",
+            }
+        )
+    return {
+        "reference": reference,
+        "higher_is_better": higher_is_better,
+        "n": len(ref),
+        "test": "corrected resampled t-test (Nadeau & Bengio 2003), Holm-corrected",
+        "rows": rows,
+    }

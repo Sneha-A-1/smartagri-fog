@@ -1,0 +1,539 @@
+"""Report extractors for the ML lab and the data processing lab (Phase 6a)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from smartagri_core.reports.extract import KIND_TITLES, _mark, extractor
+from smartagri_core.reports.model import Column, Figure, Report, Series, Table, summary_to_ci
+
+KIND_TITLES.update(
+    {
+        "ml.benchmark": "ML lab: model comparison",
+        "processing.reduction": "Data quality and PCA",
+        "processing.clustering": "Clustering comparison",
+        "processing.anomaly": "Anomaly detection comparison",
+    }
+)
+MAX_GROUPS = 8
+
+
+def _dataset_line(r: dict[str, Any]) -> str:
+    d = r.get("dataset") or {}
+    data = r.get("data") or {}
+    return (
+        f"Dataset “{d.get('name', '?')}” (data origin: {d.get('origin', r.get('data_origin', '?'))}; "
+        f"SHA-256 {str(d.get('sha256', ''))[:12]}…): "
+        f"{data.get('rows_used', '?')} of {data.get('rows_total', '?')} rows "
+        f"used, inputs: {', '.join(data.get('columns', [])) or '?'}."
+    )
+
+
+def _groups(xy: list[list[float]], keys: list[Any], label: str) -> list[Series]:
+    """Scatter series per group (the largest groups; the rest pooled as 'other')."""
+    counts: dict[str, int] = {}
+    for k in keys:
+        counts[str(k)] = counts.get(str(k), 0) + 1
+    top = [k for k, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))][: MAX_GROUPS - 1]
+    series: dict[str, tuple[list[float], list[float | None]]] = {}
+    for (x, y), k in zip(xy, keys, strict=True):
+        name = str(k) if str(k) in top else "other"
+        xs, ys = series.setdefault(name, ([], []))
+        xs.append(x)
+        ys.append(y)
+    order = sorted(series, key=lambda n: (n == "other", n))
+    return [Series(f"{label} {n}" if label else n, series[n][0], series[n][1]) for n in order]
+
+
+def _verdict(test: dict[str, Any], names: dict[str, str]) -> str:
+    text = str(test.get("verdict", ""))
+    for key in sorted(names, key=len, reverse=True):
+        text = text.replace(key, names[key])
+    return text
+
+
+def _flagged(by: list[str], names: dict[str, str]) -> str:
+    if len(by) == len(names):
+        return "all"
+    return ", ".join(names[d] for d in by) or "none"
+
+
+def _caveats(r: dict[str, Any]) -> list[str]:
+    return [str(n) for n in r.get("notes", [])]
+
+
+# --- ML lab ----------------------------------------------------------------------------------------------
+
+
+@extractor("ml.benchmark")
+def ml_benchmark(r: dict[str, Any]) -> Report:
+    models = [m["key"] for m in r["models"]]
+    names = {m["key"]: m["name"] for m in r["models"]}
+    ref = r["reference"]
+    metrics = r["metrics"]
+    primary = r["primary"]
+    cv = r["cv"]
+    tests = r.get("tests") or {}
+    label = {m["key"]: m["label"] for m in metrics}
+    summary = [
+        _dataset_line(r),
+        f"Task: {r['task']} of “{r['target']}”. {len(models)} models on identical seeded folds: {cv['folds']}-fold "
+        f"cross-validation{' (stratified)' if cv.get('stratified') else ''} repeated {cv['repeats']} times "
+        f"({cv['splits']} folds, seed {cv['seed']}); preprocessing fitted inside each training fold.",
+        f"Reference model: {names[ref]}. Every other model was compared with it by the corrected resampled t-test "
+        "(Nadeau & Bengio 2003), Holm-corrected; intervals are corrected 95% CIs over the folds.",
+    ]
+    if primary in tests:
+        rows = tests[primary]["rows"]
+        better = [names[t["other"]] for t in rows if t["outcome"] == "better"]
+        same = [names[t["other"]] for t in rows if t["outcome"] == "no significant difference"]
+        worse = [names[t["other"]] for t in rows if t["outcome"] == "worse"]
+        summary.append(
+            f"On {label[primary]}, {names[ref]} was significantly better than: {', '.join(better) or 'none'}; "
+            f"not significantly different from: {', '.join(same) or 'none'}"
+            + (f"; significantly worse than: {', '.join(worse)}" if worse else "")
+            + "."
+        )
+    base = r.get("baseline")
+    if base and base != ref and primary in tests:
+        t = next((x for x in tests[primary]["rows"] if x["other"] == base), None)
+        if t:
+            summary.append(f"Against the {names[base]}: {t['outcome']} (p_Holm = {t['p_holm']:.3g}).")
+
+    def mark(m: str, k: str) -> str:
+        if m == ref or k not in tests:
+            return ""
+        t = next((x for x in tests[k]["rows"] if x["other"] == m), None)
+        return _mark(t["outcome"] if t else None)
+
+    cols = [Column("Model", kind="text")] + [Column(x["label"], kind="ci", decimals=3) for x in metrics]
+    tables = [
+        Table(
+            "leaderboard",
+            "Cross-validated scores (mean ± corrected 95% CI over all folds).",
+            cols,
+            [[names[m]] + [summary_to_ci(r["table"][m][x["key"]], mark(m, x["key"])) for x in metrics] for m in models],
+            notes=(
+                f"▼: {names[ref]} significantly better than this model; "
+                f"▲: this model significantly better than {names[ref]}."
+            ),
+            highlight_row=models.index(ref),
+        )
+    ]
+    tm = r["timing"]
+    tables.append(
+        Table(
+            "cost",
+            "Training time per fold, prediction time and model size (on the machine that ran the job).",
+            [
+                Column("Model", kind="text"),
+                Column("Training", "s", "ci", decimals=3),
+                Column("Prediction per 1000 rows", "ms", "ci"),
+                Column("Fitted size", "kB", decimals=1),
+            ],
+            [
+                [
+                    names[m],
+                    summary_to_ci(tm[m]["fit_s"]),
+                    summary_to_ci(tm[m]["predict_ms_per_1000"]),
+                    tm[m]["size_bytes"] / 1024,
+                ]
+                for m in models
+            ],
+        )
+    )
+    figures = [
+        Figure(
+            "primary",
+            f"{label[primary]} per model (mean and corrected 95% CI over {cv['splits']} folds).",
+            "dotwhisker",
+            xlabel=label[primary],
+            labels=[names[m] for m in models],
+            series=[
+                Series(
+                    label[primary],
+                    list(range(len(models))),
+                    [r["table"][m][primary]["mean"] for m in models],
+                    [r["table"][m][primary]["ci_low"] for m in models],
+                    [r["table"][m][primary]["ci_high"] for m in models],
+                )
+            ],
+            note=names[ref],
+        )
+    ]
+    if r["task"] == "classification":
+        classes = r["classes"]
+        pc = r["per_class"][ref]
+        tables.append(
+            Table(
+                "per_class",
+                f"Per-class scores of {names[ref]} (out-of-fold predictions of the first repetition).",
+                [
+                    Column("Class", kind="text"),
+                    Column("Precision", decimals=3),
+                    Column("Recall", decimals=3),
+                    Column("F1", decimals=3),
+                    Column("Rows", decimals=0),
+                ],
+                [[c, pc[c]["precision"], pc[c]["recall"], pc[c]["f1"], pc[c]["support"]] for c in classes],
+            )
+        )
+        if len(classes) <= 12:
+            cm = r["confusion"][ref]
+            tables.append(
+                Table(
+                    "confusion",
+                    f"Confusion matrix of {names[ref]} (rows: true class, columns: predicted class; first repetition).",
+                    [Column("True \\ predicted", kind="text")] + [Column(c, decimals=0) for c in classes],
+                    [[c] + list(row) for c, row in zip(classes, cm, strict=True)],
+                )
+            )
+    else:
+        pts = r.get("points") or {}
+        pred = (pts.get("predicted") or {}).get(ref)
+        if pred:
+            figures.append(
+                Figure(
+                    "predicted_vs_actual",
+                    f"Predicted against actual {r['target']} for {names[ref]} (out-of-fold, first repetition).",
+                    "scatter",
+                    xlabel=f"Actual {r['target']}",
+                    ylabel=f"Predicted {r['target']}",
+                    series=[Series(names[ref], pts["actual"], pred)],
+                )
+            )
+    imp = r.get("importance")
+    if imp:
+        feats = imp["features"][:15]
+        tables.append(
+            Table(
+                "importance",
+                f"Permutation importance for {names[imp['model']]}: drop in {label[imp['metric']]} when an input is "
+                f"shuffled (mean ± SD over {imp['folds']} held-out folds × {imp['repeats']} shuffles).",
+                [Column("Input", kind="text"), Column("Mean drop", decimals=4), Column("SD", decimals=4)],
+                [[f["name"], f["mean"], f["std"]] for f in feats],
+            )
+        )
+        top = imp["features"][:10]
+        figures.append(
+            Figure(
+                "importance",
+                f"Permutation importance of the inputs for {names[imp['model']]}.",
+                "bars",
+                ylabel=f"Drop in {label[imp['metric']]}",
+                labels=[f["name"] for f in top],
+                series=[
+                    Series(
+                        "Importance",
+                        list(range(len(top))),
+                        [f["mean"] for f in top],
+                        [f["mean"] - f["std"] for f in top],
+                        [f["mean"] + f["std"] for f in top],
+                    )
+                ],
+            )
+        )
+    caveats = _caveats(r) + [
+        "No hyperparameter tuning was done; all models used the parameters listed in the settings."
+    ]
+    return Report(
+        KIND_TITLES["ml.benchmark"],
+        f"Predicting {r['target']} ({r['task']})",
+        "",
+        summary,
+        tables,
+        figures,
+        caveats=caveats,
+    )
+
+
+# --- data quality and PCA ------------------------------------------------------------------------------
+
+
+@extractor("processing.reduction")
+def reduction(r: dict[str, Any]) -> Report:
+    q = r["quality"]
+    need = r["components_needed"]
+    summary = [
+        _dataset_line(r),
+        f"{len(r['inputs'])} model inputs after encoding and {r['params'].get('scaling')} scaling. The first principal "
+        f"component explains {100 * r['explained'][0]:.1f}% of the variance; "
+        f"{need['80']}, {need['90']} and {need['95']} "
+        "components are needed for 80%, 90% and 95%.",
+    ]
+    tables = [
+        Table(
+            "quality",
+            "Input columns: missing values and ranges (before imputation and scaling).",
+            [
+                Column("Column", kind="text"),
+                Column("Type", kind="text"),
+                Column("Missing", decimals=0),
+                Column("Mean"),
+                Column("SD"),
+                Column("Min"),
+                Column("Max"),
+            ],
+            [
+                [c["name"], c["type"], c["missing"], c.get("mean"), c.get("std"), c.get("min"), c.get("max")]
+                if c["type"] == "number"
+                else [c["name"], f"category ({c['distinct']} values)", c["missing"], None, None, None, None]
+                for c in q
+            ],
+        ),
+        Table(
+            "explained",
+            "Explained variance per principal component.",
+            [Column("Component", kind="text"), Column("Share", decimals=3), Column("Cumulative", decimals=3)],
+            [
+                [f"PC{i + 1}", e, c]
+                for i, (e, c) in enumerate(zip(r["explained"][:10], r["cumulative"][:10], strict=True))
+            ],
+        ),
+    ]
+    for ld in r["loadings"]:
+        tables.append(
+            Table(
+                f"loadings_pc{ld['component']}",
+                f"Inputs with the largest loadings on PC{ld['component']} "
+                f"({100 * ld['explained']:.1f}% of the variance).",
+                [Column("Input", kind="text"), Column("Loading", decimals=3)],
+                [[t["input"], t["loading"]] for t in ld["top"]],
+            )
+        )
+    n = min(10, len(r["explained"]))
+    figures = [
+        Figure(
+            "explained",
+            "Explained variance of the first principal components.",
+            "bars",
+            ylabel="Share of variance",
+            labels=[f"PC{i + 1}" for i in range(n)],
+            series=[Series("Explained", list(range(n)), r["explained"][:n])],
+        )
+    ]
+    pts = r["points"]
+    color = pts.get("color")
+    series = (
+        _groups(pts["xy"], [v if v is not None else "missing" for v in color["values"]], "")
+        if color
+        else [Series("Rows", [p[0] for p in pts["xy"]], [p[1] for p in pts["xy"]])]
+    )
+    figures.append(
+        Figure(
+            "projection",
+            "Rows projected on the first two principal components"
+            + (f", coloured by {color['column']}" if color else "")
+            + f" ({len(pts['xy'])} rows).",
+            "scatter",
+            xlabel=f"PC1 ({100 * r['explained'][0]:.1f}%)",
+            ylabel=f"PC2 ({100 * r['explained'][1]:.1f}%)" if len(r["explained"]) > 1 else "PC2",
+            series=series,
+        )
+    )
+    corr = r.get("correlation")
+    if corr and len(corr["columns"]) <= 12:
+        tables.append(
+            Table(
+                "correlation",
+                "Pearson correlations of the number columns (pairwise complete rows).",
+                [Column("", kind="text")] + [Column(c, decimals=2) for c in corr["columns"]],
+                [[c] + row for c, row in zip(corr["columns"], corr["r"], strict=True)],
+            )
+        )
+    return Report(
+        KIND_TITLES["processing.reduction"], r["dataset"]["name"], "", summary, tables, figures, caveats=_caveats(r)
+    )
+
+
+# --- clustering ------------------------------------------------------------------------------------------
+
+
+@extractor("processing.clustering")
+def clustering(r: dict[str, Any]) -> Report:
+    names = r["names"]
+    settings = r["settings"]
+    labelled = any("ari" in s["summary"] for s in settings)
+    summary = [
+        _dataset_line(r),
+        f"{len(names)} algorithms, {r['runs']} seeded subsamples of {round(100 * r['subsample'])}% of "
+        f"{r['rows_clustered']} rows per setting (the same subsamples for every algorithm). Stability is the mean "
+        "adjusted Rand index between the runs' labels on shared rows.",
+        "Best setting per algorithm by mean silhouette: "
+        + "; ".join(f"{names[a]}: {b['label']}" for a, b in r["best"].items())
+        + ".",
+    ]
+    tests = r.get("tests")
+    if tests:
+        summary.append(f"Silhouette at the best settings: {_verdict(tests['silhouette'], names)}")
+    cols = [
+        Column("Setting", kind="text"),
+        Column("Silhouette", kind="ci", decimals=3),
+        Column("Davies-Bouldin", kind="ci", decimals=3),
+        Column("Clusters", kind="ci", decimals=1),
+        Column("Noise share", kind="ci", decimals=3),
+        Column("Stability (ARI)", kind="ci", decimals=3),
+    ]
+    if labelled:
+        cols.append(Column("ARI vs known groups", kind="ci", decimals=3))
+    rows = []
+    for s in settings:
+        su = s["summary"]
+        row: list[Any] = [
+            s["label"],
+            summary_to_ci(su["silhouette"]),
+            summary_to_ci(su["davies_bouldin"]),
+            summary_to_ci(su["clusters"]),
+            summary_to_ci(su["noise_share"]),
+            summary_to_ci(s["stability"]),
+        ]
+        if labelled:
+            row.append(summary_to_ci(su.get("ari")))
+        rows.append(row)
+    best_label = r["best"][r["overall"]]["label"]
+    tables = [
+        Table(
+            "settings",
+            "Clustering scores per algorithm and number of clusters (mean ± 95% CI over the subsamples).",
+            cols,
+            rows,
+            highlight_row=next((i for i, s in enumerate(settings) if s["label"] == best_label), None),
+        )
+    ]
+    final = r["final"][r["overall"]]
+    profiles = final["profiles"]
+    num_cols = list(profiles[0]["means"]) if profiles else []
+    if profiles and num_cols:
+        tables.append(
+            Table(
+                "profiles",
+                f"Cluster profiles of {best_label} on all clustered rows (mean of each number column).",
+                [Column("Cluster", kind="text"), Column("Rows", decimals=0)] + [Column(c) for c in num_cols[:10]],
+                [[str(p["cluster"]), p["size"]] + [p["means"][c] for c in num_cols[:10]] for p in profiles],
+            )
+        )
+    figures = []
+    by_alg: dict[str, list[dict[str, Any]]] = {}
+    for s in settings:
+        if s["k"] is not None:
+            by_alg.setdefault(s["algorithm"], []).append(s)
+    if by_alg:
+        figures.append(
+            Figure(
+                "silhouette_k",
+                "Mean silhouette against the number of clusters (95% CI band over the subsamples).",
+                "lines",
+                xlabel="Number of clusters k",
+                ylabel="Silhouette",
+                series=[
+                    Series(
+                        names[a],
+                        [float(s["k"]) for s in ss],
+                        [s["summary"]["silhouette"]["mean"] for s in ss],
+                        [s["summary"]["silhouette"]["ci_low"] for s in ss],
+                        [s["summary"]["silhouette"]["ci_high"] for s in ss],
+                        emphasis=a == r["overall"],
+                    )
+                    for a, ss in by_alg.items()
+                ],
+            )
+        )
+    pts = r["points"]
+    figures.append(
+        Figure(
+            "clusters_map",
+            f"Clusters of {best_label} on the first two principal components ({len(pts['xy'])} rows).",
+            "scatter",
+            xlabel="PC1",
+            ylabel="PC2",
+            series=_groups(pts["xy"], ["noise" if v < 0 else v for v in final["labels"]], "cluster"),
+        )
+    )
+    return Report(
+        KIND_TITLES["processing.clustering"], r["dataset"]["name"], "", summary, tables, figures, caveats=_caveats(r)
+    )
+
+
+# --- anomaly detection ---------------------------------------------------------------------------------
+
+
+@extractor("processing.anomaly")
+def anomaly(r: dict[str, Any]) -> Report:
+    names = r["names"]
+    dets = list(names)
+    info = r["metrics"]
+    contamination = r["params"].get("contamination")
+    summary = [
+        _dataset_line(r),
+        f"{len(dets)} detectors, each flagging "
+        + (f"{100 * contamination:.1f}% of rows" if contamination else "rows by its own rule")
+        + f"; {r['runs']} seeded subsamples of {round(100 * r['subsample'])}% of the rows, "
+        "the same for every detector.",
+    ]
+    if r["labelled"]:
+        summary.append(
+            f"{r['known_anomalies']} rows are marked as known anomalies in “{r['params'].get('label_column')}”."
+        )
+    tests = r.get("tests") or {}
+    for m, t in tests.items():
+        summary.append(f"{info[m]['label']}: {_verdict(t, names)}")
+    keys = list(info)
+    tables = [
+        Table(
+            "detectors",
+            "Detector scores (mean ± 95% CI over the subsamples).",
+            [Column("Detector", kind="text")] + [Column(info[k]["label"], kind="ci", decimals=3) for k in keys],
+            [[names[d]] + [summary_to_ci(r["table"][d][k]) for k in keys] for d in dets],
+        ),
+        Table(
+            "agreement",
+            "Agreement between detectors on all rows (Jaccard index of the flagged rows).",
+            [Column("", kind="text")] + [Column(names[d], decimals=2) for d in dets],
+            [[names[a]] + row for a, row in zip(dets, r["agreement"], strict=True)],
+        ),
+        Table(
+            "top",
+            "Most anomalous rows (score: mean rank of the detectors' scores scaled to 0-1; 1 = most anomalous).",
+            [Column("Row", kind="text"), Column("Score", decimals=3), Column("Flagged by", kind="text")]
+            + ([Column("Known anomaly", kind="text")] if r["labelled"] else []),
+            [
+                [str(t["row"]), t["score"], _flagged(t["flagged_by"], names)]
+                + (["yes" if t["label"] == 1 else "no" if t["label"] == 0 else ""] if r["labelled"] else [])
+                for t in r["top"][:15]
+            ],
+        ),
+    ]
+    main = "roc_auc" if r["labelled"] else "stability"
+    figures = [
+        Figure(
+            main,
+            f"{info[main]['label']} per detector (mean and 95% CI over the subsamples).",
+            "dotwhisker",
+            xlabel=info[main]["label"],
+            labels=[names[d] for d in dets],
+            series=[
+                Series(
+                    info[main]["label"],
+                    list(range(len(dets))),
+                    [r["table"][d][main]["mean"] for d in dets],
+                    [r["table"][d][main]["ci_low"] for d in dets],
+                    [r["table"][d][main]["ci_high"] for d in dets],
+                )
+            ],
+        )
+    ]
+    pts = r["points"]
+    figures.append(
+        Figure(
+            "votes_map",
+            "Rows on the first two principal components, by the number of detectors flagging them "
+            f"({len(pts['xy'])} rows).",
+            "scatter",
+            xlabel="PC1",
+            ylabel="PC2",
+            series=_groups(pts["xy"], [f"{v} flagged" if v != 1 else "1 flagged" for v in pts["votes"]], ""),
+        )
+    )
+    return Report(
+        KIND_TITLES["processing.anomaly"], r["dataset"]["name"], "", summary, tables, figures, caveats=_caveats(r)
+    )

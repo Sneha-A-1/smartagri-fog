@@ -93,8 +93,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Retrieval")),
   },
   {
-    id: "processing", path: "/data/processing", group: "data", icon: FlaskConical, status: "planned", phase: 6,
-    description: "Preprocessing, dimensionality reduction, clustering and anomaly detection with comparisons.",
+    id: "processing", path: "/data/processing", group: "data", icon: FlaskConical, status: "implemented", phase: 6,
+    permission: "job:read",
+    description: "Data quality, PCA, clustering and anomaly detection on registered datasets, compared over seeded subsamples.",
+    component: lazy(() => import("@/pages/Processing")),
   },
   {
     id: "irrigation", path: "/irrigation", group: "agri", icon: Droplets, status: "implemented", phase: 2,
@@ -113,8 +115,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Weather")),
   },
   {
-    id: "mlLab", path: "/ml-lab", group: "agri", icon: BrainCircuit, status: "planned", phase: 6,
-    description: "Train, evaluate, version and compare machine-learning models on registered datasets.",
+    id: "mlLab", path: "/ml-lab", group: "agri", icon: BrainCircuit, status: "implemented", phase: 6,
+    permission: "job:read",
+    description: "Compare classifiers and regressors with seeded cross-validation and tests, save model versions and predict.",
+    component: lazy(() => import("@/pages/MlLab")),
   },
   {
     id: "topology", path: "/topology", group: "infrastructure", icon: Network, status: "implemented", phase: 1,

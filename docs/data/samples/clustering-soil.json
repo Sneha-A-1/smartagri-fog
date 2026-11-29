@@ -1,0 +1,27 @@
+{
+  "source": {
+    "path": "docs/data/samples/synthetic-crop-suitability.csv",
+    "origin": "synthetic",
+    "name": "Synthetic crop suitability (sample)"
+  },
+  "features": [
+    "nitrogen_kg_ha",
+    "phosphorus_kg_ha",
+    "potassium_kg_ha",
+    "ph",
+    "temperature_c",
+    "humidity_pct",
+    "rainfall_mm",
+    "soil_moisture_pct"
+  ],
+  "compare_with": "soil_type",
+  "k_values": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "runs": 10,
+  "seed": 1
+}

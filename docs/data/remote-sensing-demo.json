@@ -1,0 +1,161 @@
+{
+ "scenes": [
+  {
+   "name": "S2_2023-11-15",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2023-11-15.zip"
+  },
+  {
+   "name": "S2_2023-12-18",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2023-12-18.zip"
+  },
+  {
+   "name": "S2_2024-01-27",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2024-01-27.zip"
+  },
+  {
+   "name": "S2_2024-02-16",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2024-02-16.zip"
+  },
+  {
+   "name": "S2_2024-03-02",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2024-03-02.zip"
+  },
+  {
+   "name": "S2_2024-03-14",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2024-03-14.zip"
+  },
+  {
+   "name": "S2_2024-04-08",
+   "path": "docs/data/samples/sentinel2-punjab/S2_2024-04-08.zip"
+  }
+ ],
+ "fields": [
+  {
+   "id": "A",
+   "name": "Block A (dense wheat)",
+   "boundary": [
+    [
+     75.942,
+     30.296
+    ],
+    [
+     75.944,
+     30.296
+    ],
+    [
+     75.944,
+     30.298
+    ],
+    [
+     75.942,
+     30.298
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "B",
+   "name": "Block B (bare parcels and wheat)",
+   "boundary": [
+    [
+     75.952,
+     30.3
+    ],
+    [
+     75.956,
+     30.3
+    ],
+    [
+     75.956,
+     30.303
+    ],
+    [
+     75.952,
+     30.303
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "C",
+   "name": "Block C (east)",
+   "boundary": [
+    [
+     75.955,
+     30.294
+    ],
+    [
+     75.958,
+     30.294
+    ],
+    [
+     75.958,
+     30.297
+    ],
+    [
+     75.955,
+     30.297
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "D",
+   "name": "Block D (road and bare parcel)",
+   "boundary": [
+    [
+     75.945,
+     30.289
+    ],
+    [
+     75.949,
+     30.289
+    ],
+    [
+     75.949,
+     30.291
+    ],
+    [
+     75.945,
+     30.291
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "E",
+   "name": "Block E (centre)",
+   "boundary": [
+    [
+     75.948,
+     30.294
+    ],
+    [
+     75.951,
+     30.294
+    ],
+    [
+     75.951,
+     30.297
+    ],
+    [
+     75.948,
+     30.297
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  }
+ ],
+ "indices": [
+  "ndvi",
+  "evi",
+  "ndmi"
+ ],
+ "zones": 3,
+ "seed": 1
+}

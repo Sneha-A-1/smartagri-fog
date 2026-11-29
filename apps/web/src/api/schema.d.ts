@@ -1248,6 +1248,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/satellite-scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenes */
+        get: operations["list_scenes_api_satellite_scenes_get"];
+        put?: never;
+        /** Upload Scene */
+        post: operations["upload_scene_api_satellite_scenes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/satellite-scenes/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Scenes */
+        get: operations["search_scenes_api_satellite_scenes_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/satellite-scenes/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch Scenes */
+        post: operations["fetch_scenes_api_satellite_scenes_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/satellite-scenes/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Sample
+         * @description Create the sample farm (five blocks near Sangrur, Punjab) and register the seven bundled real scenes.
+         */
+        post: operations["load_sample_api_satellite_scenes_sample_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/satellite-scenes/{scene_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scene */
+        get: operations["get_scene_api_satellite_scenes__scene_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Scene */
+        delete: operations["delete_scene_api_satellite_scenes__scene_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Scene */
+        patch: operations["update_scene_api_satellite_scenes__scene_id__patch"];
+        trace?: never;
+    };
+    "/api/satellite-scenes/{scene_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_api_satellite_scenes__scene_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ml/models": {
         parameters: {
             query?: never;
@@ -1658,6 +1766,46 @@ export interface components {
              * @default
              */
             description: string;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** Body_upload_scene_api_satellite_scenes_post */
+        Body_upload_scene_api_satellite_scenes_post: {
+            /** File */
+            file: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Origin
+             * @default real
+             * @enum {string}
+             */
+            origin: "real" | "synthetic" | "derived";
+            /**
+             * Source Note
+             * @default
+             */
+            source_note: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Acquired On
+             * @default
+             */
+            acquired_on: string;
+            /**
+             * Band Order
+             * @default
+             */
+            band_order: string;
+            /** Farm Id */
+            farm_id?: string | null;
             /** Project Id */
             project_id?: string | null;
         };
@@ -2339,6 +2487,18 @@ export interface components {
              */
             wan_latency_ms: number;
         };
+        /** FetchBody */
+        FetchBody: {
+            /** Farm Id */
+            farm_id: string;
+            /** Item Ids */
+            item_ids: string[];
+            /**
+             * Margin M
+             * @default 100
+             */
+            margin_m: number;
+        };
         /** FieldIn */
         FieldIn: {
             /** Name */
@@ -2989,17 +3149,6 @@ export interface components {
             /** Note */
             note: string;
         };
-        /** PreviewOut */
-        PreviewOut: {
-            /** Columns */
-            columns: string[];
-            /** Rows */
-            rows: unknown[][];
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
         /** PrismaOut */
         PrismaOut: {
             /**
@@ -3175,6 +3324,17 @@ export interface components {
             /** Notes */
             notes: string[];
         };
+        /** SampleOut */
+        SampleOut: {
+            /** Farm Id */
+            farm_id: string;
+            /** Scenes */
+            scenes: components["schemas"]["SceneOut"][];
+            /** Created */
+            created: boolean;
+            /** Note */
+            note: string;
+        };
         /** ScenarioParams */
         ScenarioParams: {
             /**
@@ -3254,6 +3414,100 @@ export interface components {
              * @default 1
              */
             seed: number;
+        };
+        /** SceneOut */
+        SceneOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+            /** Origin */
+            origin: string;
+            /** Source Note */
+            source_note: string;
+            /** Acquired On */
+            acquired_on: string | null;
+            /** Sensor */
+            sensor: string;
+            /** Kind */
+            kind: string;
+            /** Bands */
+            bands: string[];
+            /** Band Order */
+            band_order: string[] | null;
+            /** Crs */
+            crs: string;
+            /** Bounds */
+            bounds: number[];
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Resolution M */
+            resolution_m: number;
+            /** Cloud Pct */
+            cloud_pct: number | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+            /** Farm Id */
+            farm_id: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** ScenePatch */
+        ScenePatch: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Origin */
+            origin?: ("real" | "synthetic" | "derived") | null;
+            /** Source Note */
+            source_note?: string | null;
+            /** Acquired On */
+            acquired_on?: string | null;
+            /** Farm Id */
+            farm_id?: string | null;
+        };
+        /** SearchItem */
+        SearchItem: {
+            /** Id */
+            id: string;
+            /** Date */
+            date: string;
+            /** Datetime */
+            datetime: string;
+            /** Tile Cloud Pct */
+            tile_cloud_pct: number;
+            /** Platform */
+            platform: string;
+            /** Processing Baseline */
+            processing_baseline: string;
+            /** Covers Area */
+            covers_area: boolean;
+            /** Downloaded */
+            downloaded: boolean;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Bbox */
+            bbox: number[];
+            /** Area Km2 */
+            area_km2: number;
+            /** Items */
+            items: components["schemas"]["SearchItem"][];
+            /** Note */
+            note: string;
         };
         /** SimulationIn */
         SimulationIn: {
@@ -3808,6 +4062,28 @@ export interface components {
             task_class_schema: {
                 [key: string]: unknown;
             };
+        };
+        /** PreviewOut */
+        smartagri_api__routers__datasets__PreviewOut: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: unknown[][];
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** PreviewOut */
+        smartagri_api__routers__remote_sensing__PreviewOut: {
+            /** Image */
+            image: string | null;
+            /** Outlines */
+            outlines: {
+                [key: string]: unknown;
+            }[];
+            /** Note */
+            note: string;
         };
     };
     responses: never;
@@ -6381,7 +6657,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviewOut"];
+                    "application/json": components["schemas"]["smartagri_api__routers__datasets__PreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -6691,6 +6967,284 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiagnoseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scenes_api_satellite_scenes_get: {
+        parameters: {
+            query?: {
+                farm_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_scene_api_satellite_scenes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_scene_api_satellite_scenes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_scenes_api_satellite_scenes_search_get: {
+        parameters: {
+            query: {
+                farm_id: string;
+                start: string;
+                end: string;
+                max_cloud_pct?: number;
+                margin_m?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_scenes_api_satellite_scenes_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FetchBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_sample_api_satellite_scenes_sample_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleOut"];
+                };
+            };
+        };
+    };
+    get_scene_api_satellite_scenes__scene_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scene_api_satellite_scenes__scene_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_scene_api_satellite_scenes__scene_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_satellite_scenes__scene_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["smartagri_api__routers__remote_sensing__PreviewOut"];
                 };
             };
             /** @description Validation Error */

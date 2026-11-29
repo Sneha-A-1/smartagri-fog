@@ -10,6 +10,7 @@ import { useMlModels } from "@/api/hooks";
 import { OriginBadge } from "@/components/StatusBadge";
 import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/PageHeader";
+import { RemoteSensingTab } from "@/pages/RemoteSensing";
 
 const PLUGIN = "analysis:federated";
 type Tab = "federated" | "xai" | "remote";
@@ -179,27 +180,17 @@ function XaiTab() {
   );
 }
 
-function Planned({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="max-w-2xl rounded-xl border border-dashed border-line p-8">
-      <p className="text-xs text-ink-3">Planned</p>
-      <h2 className="mt-1 font-semibold">{title}</h2>
-      <p className="mt-1 text-sm text-ink-2">{text}</p>
-    </div>
-  );
-}
-
 export default function Advanced() {
   const [search, setSearch] = useSearchParams();
   const t = search.get("tab");
   const tab: Tab = t === "xai" || t === "remote" ? t : "federated";
   return (
     <div>
-      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform: federated learning and explainable AI work now; remote sensing is planned." />
+      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform: federated learning across farms, explainable AI for saved models, and remote sensing of fields from Sentinel-2 images." />
       <TabBar tabs={[["federated", "Federated learning"], ["xai", "Explainable AI"], ["remote", "Remote sensing"]]} value={tab} onChange={(k) => setSearch(k === "federated" ? {} : { tab: k })} />
       {tab === "federated" && <FederatedTab />}
       {tab === "xai" && <XaiTab />}
-      {tab === "remote" && <Planned title="Remote sensing (Phase 7c)" text="Vegetation indices such as NDVI from satellite images you download (for example Sentinel-2), summarised per field and compared with field data, plus profiling of models on edge devices." />}
+      {tab === "remote" && <RemoteSensingTab />}
     </div>
   );
 }

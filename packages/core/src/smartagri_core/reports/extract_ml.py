@@ -836,3 +836,113 @@ def simulation_trace(r: dict[str, Any]) -> Report:
         figures,
         caveats=r.get("notes", []),
     )
+
+
+KIND_TITLES["analysis.remote_sensing"] = "Remote sensing of fields"
+
+
+@extractor("analysis.remote_sensing")
+def remote_sensing(r: dict[str, Any]) -> Report:
+    from datetime import date as _date
+
+    scenes, fields = r["scenes"], r["fields"]
+    keys = [i["key"] for i in r["indices"]]
+    names = {i["key"]: i["name"] for i in r["indices"]}
+    s0 = r["summary"]
+    summary = [
+        f"{s0['scenes']} scene(s) from {s0['first']} to {s0['last']}, {s0['fields']} field(s). Indices: "
+        + ", ".join(f"{i['name']} = {i['formula']} ({i['reference']})" for i in r["indices"])
+        + ".",
+        *r.get("licences", []),
+        *r.get("offset_notes", []),
+    ]
+    for f in fields:
+        sc, st = f.get("season_check"), f.get("stability")
+        parts = [f"{f['name']}: {f['clear_scenes']} clear date(s)"]
+        if sc:
+            parts.append(
+                f"NDVI peak {sc['peak_ndvi']:.2f} on {sc['peak_date']} (day {sc['peak_day']}, {sc['peak_stage']})"
+            )
+        if st:
+            parts.append(f"zone agreement across canopy dates {st['median_zone_agreement']:.2f}")
+        summary.append("; ".join(parts) + ".")
+    tables = [
+        Table(
+            "scenes",
+            "Scenes: cloud over the fields, usable share and area medians.",
+            [Column("Date", kind="text"), Column("Cloud", "%", decimals=1), Column("Usable", "%", decimals=1)]
+            + [Column(names[k], decimals=3) for k in keys],
+            [
+                [
+                    s["date"] or s["name"],
+                    None if s["cloud_share"] is None else 100 * s["cloud_share"],
+                    None if s["valid_share"] is None else 100 * s["valid_share"],
+                ]
+                + [s["indices"].get(k, {}).get("median") for k in keys]
+                for s in scenes
+            ],
+        )
+    ]
+    if fields:
+        dates = [s["date"] or s["name"] for s in scenes]
+        tables.append(
+            Table(
+                "series",
+                "Median NDVI per field and date (blank: fewer than 4 usable pixels).",
+                [Column("Field", kind="text")] + [Column(d, decimals=3) for d in dates],
+                [[f["name"]] + [p.get("ndvi") for p in f["series"]] for f in fields],
+                notes="Dates where less than 80% of a field was clear are less reliable.",
+            )
+        )
+        zrows = [
+            [f["name"], z["zone"], z["mean"], z["area_ha"], None if z["share"] is None else 100 * z["share"]]
+            for f in fields
+            if f.get("zones")
+            for z in f["zones"]["zones"]
+        ]
+        if zrows:
+            tables.append(
+                Table(
+                    "zones",
+                    "Management zones per field (k-means on the zone index at peak canopy).",
+                    [
+                        Column("Field", kind="text"),
+                        Column("Zone", decimals=0),
+                        Column("Mean", decimals=3),
+                        Column("Area", "ha", decimals=2),
+                        Column("Share", "%", decimals=1),
+                    ],
+                    zrows,
+                )
+            )
+    figures = []
+    if fields and "ndvi" in keys:
+        pts = [(s["date"], i) for i, s in enumerate(scenes) if s["date"]]
+        if len(pts) >= 2:
+            t0 = _date.fromisoformat(pts[0][0])
+            figures.append(
+                Figure(
+                    "ndvi_series",
+                    f"Median NDVI per field; days since {t0.isoformat()}.",
+                    "lines",
+                    xlabel="Days",
+                    ylabel="NDVI",
+                    series=[
+                        Series(
+                            f["name"],
+                            [float((_date.fromisoformat(p["date"]) - t0).days) for p in f["series"] if p["date"]],
+                            [p.get("ndvi") for p in f["series"] if p["date"]],
+                        )
+                        for f in fields[:8]
+                    ],
+                )
+            )
+    return Report(
+        KIND_TITLES["analysis.remote_sensing"],
+        f"{s0['scenes']} scenes, {s0['fields']} fields",
+        "",
+        summary,
+        tables,
+        figures,
+        caveats=r.get("notes", []),
+    )

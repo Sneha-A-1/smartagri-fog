@@ -371,3 +371,31 @@ class MlModel(TimestampMixin, Base):
     job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
     project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class SatelliteScene(TimestampMixin, Base):
+    """A satellite scene (Sentinel-2 Level-2A): uploaded, or downloaded for a farm from Earth Search."""
+
+    __tablename__ = "satellite_scenes"
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    filename: Mapped[str] = mapped_column(String(255))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    origin: Mapped[str] = mapped_column(String(12), default="real")
+    source_note: Mapped[str] = mapped_column(Text, default="")
+    acquired_on: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    sensor: Mapped[str] = mapped_column(String(60), default="Sentinel-2 L2A")
+    kind: Mapped[str] = mapped_column(String(12), default="zip")  # zip | safe | tiff
+    bands: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    band_order: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)  # for one multi-band GeoTIFF
+    crs: Mapped[str] = mapped_column(String(80), default="")
+    bounds: Mapped[list[Any]] = mapped_column(JSON, default=list)  # [west, south, east, north] in degrees
+    width: Mapped[int] = mapped_column(Integer, default=0)
+    height: Mapped[int] = mapped_column(Integer, default=0)
+    resolution_m: Mapped[float] = mapped_column(Float, default=0.0)
+    cloud_pct: Mapped[float | None] = mapped_column(Float, nullable=True)  # over the scene's area, from SCL
+    meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    farm_id: Mapped[str | None] = mapped_column(ForeignKey("farms.id", ondelete="SET NULL"), nullable=True, index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

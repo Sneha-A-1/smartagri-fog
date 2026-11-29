@@ -6,6 +6,7 @@ from smartagri_core.fl import federated, strategies  # noqa: F401
 from smartagri_core.ml import lab, models, processing, unsupervised  # noqa: F401
 from smartagri_core.plugins import catalogue, demo_soil_moisture  # noqa: F401
 from smartagri_core.retrieval import plugins as retrieval_plugins  # noqa: F401
+from smartagri_core.rs import analysis as rs_analysis  # noqa: F401
 from smartagri_core.sched import plugins as sched_plugins  # noqa: F401
 from smartagri_core.sim import dqn_placement, ifogsim_eeg, opt_benchmark, opt_placement, policies, runner, sweep, trace  # noqa: F401
 from smartagri_core.vision import lab as vision_lab  # noqa: F401

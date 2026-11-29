@@ -1,0 +1,133 @@
+{
+ "description": "Sample blocks drawn on a Sentinel-2 image of farmland near Sangrur, Punjab (India). They are rectangles for demonstration, not surveyed field boundaries; each spans several real parcels.",
+ "assumptions": "Crop set to wheat and sowing date to 10 November 2023, a typical rabi sowing time in Punjab. Neither was observed for these parcels; the NDVI series shows what actually grew.",
+ "licence": "Scenes: Contains modified Copernicus Sentinel data 2023-2024, accessed through Earth Search (Element 84) on AWS.",
+ "farm": {
+  "name": "Sample: Punjab farmland (Sentinel-2)",
+  "latitude": 30.2965,
+  "longitude": 75.95,
+  "region": "Sangrur, Punjab, India"
+ },
+ "fields": [
+  {
+   "id": "A",
+   "name": "Block A (dense wheat)",
+   "boundary": [
+    [
+     75.942,
+     30.296
+    ],
+    [
+     75.944,
+     30.296
+    ],
+    [
+     75.944,
+     30.298
+    ],
+    [
+     75.942,
+     30.298
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "B",
+   "name": "Block B (bare parcels and wheat)",
+   "boundary": [
+    [
+     75.952,
+     30.3
+    ],
+    [
+     75.956,
+     30.3
+    ],
+    [
+     75.956,
+     30.303
+    ],
+    [
+     75.952,
+     30.303
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "C",
+   "name": "Block C (east)",
+   "boundary": [
+    [
+     75.955,
+     30.294
+    ],
+    [
+     75.958,
+     30.294
+    ],
+    [
+     75.958,
+     30.297
+    ],
+    [
+     75.955,
+     30.297
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "D",
+   "name": "Block D (road and bare parcel)",
+   "boundary": [
+    [
+     75.945,
+     30.289
+    ],
+    [
+     75.949,
+     30.289
+    ],
+    [
+     75.949,
+     30.291
+    ],
+    [
+     75.945,
+     30.291
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  },
+  {
+   "id": "E",
+   "name": "Block E (centre)",
+   "boundary": [
+    [
+     75.948,
+     30.294
+    ],
+    [
+     75.951,
+     30.294
+    ],
+    [
+     75.951,
+     30.297
+    ],
+    [
+     75.948,
+     30.297
+    ]
+   ],
+   "crop": "wheat",
+   "sowing_date": "2023-11-10"
+  }
+ ]
+}

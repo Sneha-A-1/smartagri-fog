@@ -1,0 +1,10 @@
+{
+  "images": {
+    "path": "docs/data/samples/synthetic-leaves.zip",
+    "origin": "synthetic",
+    "name": "Synthetic leaves (sample)"
+  },
+  "folds": 5,
+  "repeats": 5,
+  "seed": 1
+}

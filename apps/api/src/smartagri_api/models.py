@@ -321,6 +321,27 @@ class Dataset(TimestampMixin, Base):
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
+class ImageDataset(TimestampMixin, Base):
+    """A ZIP of labelled leaf photos (one folder per class, or labels.csv), with optional advice per class."""
+
+    __tablename__ = "image_datasets"
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    filename: Mapped[str] = mapped_column(String(255))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    images: Mapped[int] = mapped_column(Integer, default=0)
+    classes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # class -> number of photos
+    grouped: Mapped[bool] = mapped_column(default=False)
+    groups: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    skipped: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    origin: Mapped[str] = mapped_column(String(12), default="real")
+    source_note: Mapped[str] = mapped_column(Text, default="")
+    advice: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # class -> text written by a person
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
 class MlModel(TimestampMixin, Base):
     """A saved model version from an ML lab run.
 
@@ -344,6 +365,9 @@ class MlModel(TimestampMixin, Base):
     dataset_sha256: Mapped[str] = mapped_column(String(64), default="")
     data_origin: Mapped[str] = mapped_column(String(12), default="real")
     dataset_id: Mapped[str | None] = mapped_column(ForeignKey("datasets.id", ondelete="SET NULL"), nullable=True)
+    image_dataset_id: Mapped[str | None] = mapped_column(
+        ForeignKey("image_datasets.id", ondelete="SET NULL"), nullable=True
+    )
     job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
     project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

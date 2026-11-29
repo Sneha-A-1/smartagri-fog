@@ -22,6 +22,7 @@ from smartagri_api.rbac import seed_access_control
 from smartagri_api.routers import (
     agro,
     auth,
+    crop_health,
     datasets,
     designs,
     devices,
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         devices,
         retrieval,
         datasets,
+        crop_health,
         ml,
         projects,
         reports,

@@ -690,3 +690,66 @@ export const usePredictFile = () =>
       );
     },
   });
+
+// --- crop health: leaf-image collections and diagnosis ----------------------------------------------------
+
+export const useImageDatasets = () =>
+  useQuery({ queryKey: ["image-datasets"], queryFn: () => unwrap(api.GET("/api/image-datasets")) });
+
+export const useImageExamples = (id: string) =>
+  useQuery({
+    queryKey: ["image-datasets", id, "examples"],
+    queryFn: () => unwrap(api.GET("/api/image-datasets/{image_dataset_id}/examples", { params: { path: { image_dataset_id: id }, query: { per_class: 4 } } })),
+    enabled: !!id,
+    staleTime: Infinity,
+  });
+
+export function useUploadImageDataset() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, origin, name, source_note }: { file: File; origin: string; name: string; source_note: string }) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("origin", origin);
+      form.append("name", name);
+      form.append("source_note", source_note);
+      return unwrap(api.POST("/api/image-datasets", { body: form as never, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["image-datasets"] }),
+  });
+}
+
+export function useUpdateImageDataset() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) =>
+      unwrap(api.PATCH("/api/image-datasets/{image_dataset_id}", { params: { path: { image_dataset_id: id } }, body: patch as never })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["image-datasets"] }),
+  });
+}
+
+export function useDeleteImageDataset() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.DELETE("/api/image-datasets/{image_dataset_id}", { params: { path: { image_dataset_id: id } } })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["image-datasets"] });
+      qc.invalidateQueries({ queryKey: ["ml-models"] });
+    },
+  });
+}
+
+export const useDiagnose = () =>
+  useMutation({
+    mutationFn: ({ id, files }: { id: string; files: File[] }) => {
+      const form = new FormData();
+      for (const f of files) form.append("files", f);
+      return unwrap(
+        api.POST("/api/ml/models/{model_id}/diagnose", {
+          params: { path: { model_id: id } },
+          body: form as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
+  });

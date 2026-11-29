@@ -288,7 +288,7 @@ function VersionsPanel() {
   const del = useDeleteMlModel();
   const [search, setSearch] = useSearchParams();
   const [confirm, setConfirm] = useState<MlModel | null>(null);
-  const list = useMemo(() => models ?? [], [models]);
+  const list = useMemo(() => (models ?? []).filter((m) => m.input === "table"), [models]);
   const selected = list.find((m) => m.id === search.get("model")) ?? list[0];
   if (!isLoading && list.length === 0) {
     return (

@@ -6,6 +6,7 @@ import { useSaveMlModel } from "@/api/hooks";
 import { ci, DataLine, heat, Notes } from "@/components/AnalysisKit";
 import { Button } from "@/components/Button";
 import { fmt, type Summary } from "@/components/SimulationResults";
+import { OriginBadge } from "@/components/StatusBadge";
 import { cn } from "@/lib/cn";
 
 type Test = { other: string; mean_difference: number; p_holm: number; outcome: string };
@@ -19,7 +20,7 @@ export type MlResult = {
   task: "classification" | "regression";
   target: string;
   data: { rows_used: number; rows_total: number; columns: string[]; excluded: Record<string, string>; numeric: string[]; categorical: string[] };
-  cv: { folds: number; repeats: number; splits: number; seed: number; stratified: boolean };
+  cv: { folds: number; repeats: number; splits: number; seed: number; stratified: boolean; grouped?: boolean };
   metrics: { key: string; label: string; higher_is_better: boolean }[];
   primary: string;
   models: { key: string; name: string; params: Record<string, unknown> }[];
@@ -33,9 +34,15 @@ export type MlResult = {
   confusion?: Record<string, number[][]>;
   per_class?: Record<string, Record<string, { precision: number; recall: number; f1: number; support: number }>>;
   points?: { actual: number[]; predicted: Record<string, (number | null)[]> };
-  importance?: { model: string; metric: string; folds: number; repeats: number; features: { name: string; mean: number; std: number }[]; note: string };
+  importance?: { model: string; metric: string; folds: number; repeats: number; features: { name: string; mean: number; std: number }[]; note: string; grouped?: boolean };
   notes: string[];
   runtime_s: number;
+  input?: "images";
+  images?: {
+    count: number; size: number; features: number; families: Record<string, number>; no_leaf: number;
+    examples: Record<string, string[]>; misclassified: { file: string; true: string; predicted: string; thumbnail: string }[];
+    misclassified_total: number;
+  };
 };
 
 /** Test outcomes are stated for the reference; the table shows them from each row model's side. */
@@ -173,7 +180,7 @@ function Importance({ r }: { r: MlResult }) {
     <section>
       <h3 className="font-semibold">Which inputs matter for {name}</h3>
       <p className="mt-1 max-w-3xl text-sm text-ink-2">
-        Permutation importance: how much {metric} drops when one input column is shuffled in the held-out folds (mean ± SD over {imp.folds} folds × {imp.repeats} shuffles).
+        Permutation importance: how much {metric} drops when {imp.grouped ? "one family of measurements" : "one input column"} is shuffled in the held-out folds (mean ± SD over {imp.folds} folds × {imp.repeats} shuffles).
         Near zero means the model does not rely on that input; it does not prove the input has no effect in the field.
       </p>
       <div className="mt-3" style={{ height: 36 + 26 * data.length }}>
@@ -208,11 +215,19 @@ export function MlResultsView({ result: r, jobId }: { result: MlResult; jobId: s
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="text-lg font-semibold">Predicting {r.target} ({r.task})</h2>
-        <DataLine r={r} />
+        <h2 className="text-lg font-semibold">{r.input === "images" ? "Leaf-image classification" : `Predicting ${r.target} (${r.task})`}</h2>
+        {r.input === "images" && r.images ? (
+          <p className="mt-2 flex max-w-3xl flex-wrap items-center gap-2 text-sm text-ink-2">
+            <OriginBadge origin={r.data_origin} />
+            {r.dataset.name}: {r.images.count.toLocaleString()} photos, resized to {r.images.size} px, each described by {r.images.features} measurements
+            ({Object.entries(r.images.families).map(([k, v]) => `${k.toLowerCase()} ${v}`).join(", ")}).
+          </p>
+        ) : (
+          <DataLine r={r} />
+        )}
         <p className="mt-2 max-w-3xl text-sm text-ink-2">
           {r.models.length} models on the same {r.cv.folds}-fold{r.cv.stratified ? " stratified" : ""} splits, repeated {r.cv.repeats} times
-          ({r.cv.splits} folds, seed {r.cv.seed}). Missing values, categories and scaling were learned from each training fold only.
+          ({r.cv.splits} folds, seed {r.cv.seed}){r.cv.grouped ? ", keeping each group of photos on one side" : ""}. Missing values, categories and scaling were learned from each training fold only.
           Each model is tested against <strong className="font-medium text-ink">{name(r.reference)}</strong> with the corrected resampled t-test (Holm-corrected),
           which allows for the overlap between folds. No hyperparameters were tuned.
         </p>
@@ -303,7 +318,7 @@ export function MlResultsView({ result: r, jobId }: { result: MlResult; jobId: s
 
       <section>
         <h3 className="font-semibold">Cost of each model</h3>
-        <p className="mt-1 max-w-3xl text-sm text-ink-2">Measured on the computer that ran the job, so compare models with each other rather than with other machines. Size is the fitted model in memory, a rough guide to whether it fits on a fog or edge device.</p>
+        <p className="mt-1 max-w-3xl text-sm text-ink-2">Measured on the computer that ran the job, so compare models with each other rather than with other machines. Size is the fitted model in memory, a rough guide to whether it fits on a fog or edge device.{r.input === "images" ? " Prediction time here excludes measuring the photo itself." : ""}</p>
         <div className="mt-3 overflow-x-auto">
           <table className="text-sm">
             <thead className="text-left text-ink-3">

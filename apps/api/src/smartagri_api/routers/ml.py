@@ -11,12 +11,13 @@ import threading
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from smartagri_core.data.tables import MAX_BYTES, TableError, _missing, read_table
 from smartagri_core.ml.lab import MlLabParams, TrainedModel, train_final
+from smartagri_core.vision.lab import CropHealthParams, TrainedImageModel, train_final_images
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -24,14 +25,15 @@ from starlette.concurrency import run_in_threadpool
 from smartagri_api.config import Settings, get_settings
 from smartagri_api.db import get_session
 from smartagri_api.deps import audit, require
-from smartagri_api.models import Dataset, Job, MlModel, User
+from smartagri_api.models import Dataset, ImageDataset, Job, MlModel, User
 from smartagri_api.routers.jobs import attach_dataset, read_result
 
 router = APIRouter(tags=["ml"])
 
 ML_LAB = "analysis:ml_lab"
+CROP_HEALTH = "analysis:crop_health"
 MAX_PREDICT_ROWS = 10_000
-_CACHE: OrderedDict[str, TrainedModel] = OrderedDict()
+_CACHE: OrderedDict[str, TrainedModel | TrainedImageModel] = OrderedDict()
 _CACHE_SIZE = 3
 _LOCK = threading.Lock()
 
@@ -57,7 +59,9 @@ class MlModelOut(BaseModel):
     metrics: dict[str, Any]
     params: dict[str, Any]
     data_origin: str
+    input: Literal["table", "images"]
     dataset_id: str | None
+    image_dataset_id: str | None
     dataset_name: str | None
     dataset_sha256: str
     dataset_available: bool
@@ -79,8 +83,14 @@ class PredictOut(BaseModel):
     note: str
 
 
+def _source(session: Session, m: MlModel) -> Dataset | ImageDataset | None:
+    if m.image_dataset_id:
+        return session.get(ImageDataset, m.image_dataset_id)
+    return session.get(Dataset, m.dataset_id) if m.dataset_id else None
+
+
 def _out(m: MlModel, session: Session) -> dict[str, Any]:
-    d = session.get(Dataset, m.dataset_id) if m.dataset_id else None
+    d = _source(session, m)
     return {
         "id": m.id,
         "name": m.name,
@@ -95,7 +105,9 @@ def _out(m: MlModel, session: Session) -> dict[str, Any]:
         "metrics": dict(m.metrics or {}),
         "params": dict(m.params or {}),
         "data_origin": m.data_origin,
+        "input": "images" if m.image_dataset_id else "table",
         "dataset_id": m.dataset_id,
+        "image_dataset_id": m.image_dataset_id,
         "dataset_name": d.name if d else None,
         "dataset_sha256": m.dataset_sha256,
         "dataset_available": d is not None and d.sha256 == m.dataset_sha256,
@@ -120,8 +132,8 @@ def save_model(
     user: User = Depends(require("job:run")),
 ) -> dict[str, Any]:
     job = session.get(Job, body.job_id)
-    if job is None or job.plugin_id != ML_LAB:
-        raise HTTPException(404, "ML lab run not found")
+    if job is None or job.plugin_id not in (ML_LAB, CROP_HEALTH):
+        raise HTTPException(404, "ML lab or crop-health run not found")
     if job.status != "succeeded":
         raise HTTPException(409, "Only a finished ML lab run can be saved as a model version")
     result = read_result(job, settings)
@@ -130,7 +142,8 @@ def save_model(
         raise HTTPException(422, f"{body.model_key} was not part of this run")
     name = body.name.strip()
     latest = session.scalar(select(func.max(MlModel.version)).where(MlModel.name == name)) or 0
-    params = {k: v for k, v in dict(job.params or {}).items() if k != "source"}
+    images = job.plugin_id == CROP_HEALTH
+    params = {k: v for k, v in dict(job.params or {}).items() if k not in ("source", "images")}
     params["reference"] = None  # irrelevant when re-training one model
     m = MlModel(
         name=name,
@@ -146,7 +159,8 @@ def save_model(
         classes=list(result.get("classes", [])),
         dataset_sha256=result.get("dataset", {}).get("sha256", ""),
         data_origin=str(result.get("data_origin", "real")),
-        dataset_id=params.get("dataset_id"),
+        dataset_id=None if images else params.get("dataset_id"),
+        image_dataset_id=params.get("image_dataset_id") if images else None,
         job_id=job.id,
         project_id=job.project_id,
         created_by=user.id,
@@ -184,11 +198,50 @@ def delete_model(
         _CACHE.pop(model_id, None)
 
 
-def _trained(session: Session, m: MlModel) -> TrainedModel:
+def _cached(model_id: str) -> TrainedModel | TrainedImageModel | None:
     with _LOCK:
-        if m.id in _CACHE:
-            _CACHE.move_to_end(m.id)
-            return _CACHE[m.id]
+        if model_id in _CACHE:
+            _CACHE.move_to_end(model_id)
+            return _CACHE[model_id]
+    return None
+
+
+def _remember(model_id: str, trained: TrainedModel | TrainedImageModel) -> None:
+    with _LOCK:
+        _CACHE[model_id] = trained
+        while len(_CACHE) > _CACHE_SIZE:
+            _CACHE.popitem(last=False)
+
+
+def trained_image_model(session: Session, m: MlModel) -> TrainedImageModel:
+    """Re-train (or reuse) a crop-health model version for diagnosis."""
+    from smartagri_api.routers.crop_health import attach_images
+
+    hit = _cached(m.id)
+    if isinstance(hit, TrainedImageModel):
+        return hit
+    d = session.get(ImageDataset, m.image_dataset_id) if m.image_dataset_id else None
+    if d is None:
+        raise HTTPException(
+            409, "The photo collection this model was trained on has been deleted, so it cannot be re-trained"
+        )
+    if d.sha256 != m.dataset_sha256:
+        raise HTTPException(409, "The photo collection has changed since this model was trained")
+    params = attach_images(session, {**m.params, "image_dataset_id": d.id})
+    try:
+        trained = train_final_images(CropHealthParams.model_validate(params), m.model_key)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    _remember(m.id, trained)
+    return trained
+
+
+def _trained(session: Session, m: MlModel) -> TrainedModel:
+    if m.image_dataset_id:
+        raise HTTPException(422, "This model works on leaf photos; use diagnose (Crop health page) instead")
+    hit = _cached(m.id)
+    if isinstance(hit, TrainedModel):
+        return hit
     d = session.get(Dataset, m.dataset_id) if m.dataset_id else None
     if d is None:
         raise HTTPException(409, "The dataset this model was trained on has been deleted, so it cannot be re-trained")
@@ -199,10 +252,7 @@ def _trained(session: Session, m: MlModel) -> TrainedModel:
         trained = train_final(MlLabParams.model_validate(params), m.model_key)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
-    with _LOCK:
-        _CACHE[m.id] = trained
-        while len(_CACHE) > _CACHE_SIZE:
-            _CACHE.popitem(last=False)
+    _remember(m.id, trained)
     return trained
 
 

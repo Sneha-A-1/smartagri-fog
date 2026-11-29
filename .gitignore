@@ -31,3 +31,4 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+*.features-v*.npz

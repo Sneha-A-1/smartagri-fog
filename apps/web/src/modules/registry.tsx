@@ -105,8 +105,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Irrigation")),
   },
   {
-    id: "cropHealth", path: "/crop-health", group: "agri", icon: Leaf, status: "planned", phase: 6,
-    description: "Upload leaf images and get disease predictions with confidence and recommendations.",
+    id: "cropHealth", path: "/crop-health", group: "agri", icon: Leaf, status: "implemented", phase: 6,
+    permission: "job:read",
+    description: "Train classifiers on labelled leaf photos and diagnose new photos with confidence, cautions and per-class advice.",
+    component: lazy(() => import("@/pages/CropHealth")),
   },
   {
     id: "weather", path: "/weather", group: "agri", icon: CloudSun, status: "implemented", phase: 2,

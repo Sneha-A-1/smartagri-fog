@@ -173,8 +173,10 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Literature")),
   },
   {
-    id: "advanced", path: "/advanced", group: "research", icon: Layers, status: "planned", phase: 7,
-    description: "Federated learning, explainable AI, edge-AI profiling and remote sensing (NDVI).",
+    id: "advanced", path: "/advanced", group: "research", icon: Layers, status: "implemented", phase: 7,
+    permission: "job:read",
+    description: "Federated learning across farms (FedAvg, FedProx, fog-hierarchical) works; explainable AI and remote sensing are planned.",
+    component: lazy(() => import("@/pages/Advanced")),
   },
   {
     id: "jobs", path: "/jobs", group: "platform", icon: Activity, status: "implemented", phase: 0,

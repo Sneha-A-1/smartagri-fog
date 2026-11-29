@@ -29,6 +29,7 @@ import { type AuraEvaluationResult, AuraEvaluationView } from "@/components/Aura
 import { OriginBadge } from "@/components/StatusBadge";
 import { type SweepResult, SweepView } from "@/components/SweepResults";
 import { type MlResult, MlResultsView } from "@/components/MlResults";
+import { type FederatedResult, FederatedView } from "@/components/FederatedResults";
 import {
   type AnomalyResult, AnomalyView, type ClusteringResult, ClusteringView, type ReductionResult, ReductionView,
 } from "@/components/ProcessingResults";
@@ -167,6 +168,7 @@ export default function JobDetail() {
       {kind === "processing.reduction" && <ReductionView result={result as ReductionResult} />}
       {kind === "processing.clustering" && <ClusteringView result={result as ClusteringResult} />}
       {kind === "processing.anomaly" && <AnomalyView result={result as AnomalyResult} />}
+      {kind === "federated.benchmark" && <FederatedView result={result as FederatedResult} />}
 
       <ParamsSection params={job.params} />
     </article>

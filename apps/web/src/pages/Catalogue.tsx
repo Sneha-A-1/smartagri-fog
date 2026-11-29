@@ -15,6 +15,7 @@ const KIND_LABELS: Record<string, string> = {
   optimizer: "Optimisation",
   data_generator: "Data generators",
   analysis: "Analyses (ML lab, data processing)",
+  federated: "Federated learning strategies",
   data_source: "Data sources",
   pipeline_stage: "Data pipeline",
   preprocessor: "Preprocessing",

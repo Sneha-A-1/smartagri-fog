@@ -47,6 +47,7 @@ class PluginKind(StrEnum):
     DATA_GENERATOR = "data_generator"
     DATA_SOURCE = "data_source"
     ANALYSIS = "analysis"
+    FEDERATED = "federated"
 
 
 class EmptyParams(BaseModel):

@@ -5,6 +5,8 @@
   dropping training-only state (optimiser moments, loss history) saves before any change of precision.
   Prediction dequantises once, so int8 saves storage, not time (NumPy has no int8 kernels).
 - Random forests: keep the first 50%, 25% or 10% of the trees.
+- XGBoost and LightGBM: keep the first 50%, 25% or 10% of the boosting rounds (the cut booster is stored and
+  measured on its own).
 - k-nearest neighbours: keep a seeded, class-stratified 50% or 25% of the stored training points.
 
 Other models have no compressed version here.
@@ -24,6 +26,8 @@ from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.neural_network import MLPClassifier, MLPRegressor
 from sklearn.pipeline import Pipeline
+
+from smartagri_core.ml.boosting import _Boosted
 
 
 @dataclass
@@ -151,6 +155,19 @@ def _forest(pipe: Pipeline) -> list[Variant]:
     return out
 
 
+def _boosted(pipe: Pipeline) -> list[Variant]:
+    est = pipe.steps[-1][1]
+    n = est.rounds_
+    out = []
+    for share in (0.5, 0.25, 0.1):
+        k = max(1, round(n * share))
+        if k >= n:
+            continue
+        p2 = Pipeline([*pipe.steps[:-1], (pipe.steps[-1][0], est.with_rounds(k))])
+        out.append(Variant(f"rounds_{k}", f"{k} of {n} rounds", "fewer rounds", p2.predict, _size(p2)))
+    return out
+
+
 def _knn(pipe: Pipeline, X: np.ndarray, y: np.ndarray, seed: int) -> list[Variant]:
     est = pipe.steps[-1][1]
     Xt = pipe[:-1].transform(X)
@@ -198,6 +215,8 @@ def variants(pipe: Pipeline, X: np.ndarray, y: np.ndarray, seed: int) -> list[Va
         return [full, *_forest(pipe)]
     if isinstance(est, (KNeighborsClassifier, KNeighborsRegressor)):
         return [full, *_knn(pipe, X, y, seed)]
+    if isinstance(est, _Boosted):
+        return [full, *_boosted(pipe)]
     return [full]
 
 

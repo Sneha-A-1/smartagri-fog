@@ -34,6 +34,7 @@ import { type XaiResult, XaiGlobalView } from "@/components/XaiResults";
 import { type EdgeResult, EdgeView } from "@/components/EdgeResults";
 import { type RemoteSensingResult, RemoteSensingView } from "@/components/RemoteSensingResults";
 import { type ForecastResult, ForecastResultsView } from "@/components/ForecastResults";
+import { type LeafDeepResult, LeafDeepView } from "@/components/LeafDeepResults";
 import { type SecurityStudyResult, SecurityStudyView } from "@/components/SecurityStudyResults";
 import { type TraceResult, TraceView } from "@/components/TraceResults";
 import {
@@ -167,7 +168,7 @@ export default function JobDetail() {
       {kind === "simulation.dag_comparison" && <DagComparisonView result={result as DagComparisonResult} />}
       {kind === "simulation.strategy_comparison" && <StrategyComparisonView result={result as StrategyComparisonResult} />}
       {kind === "simulation.optimizer_benchmark" && <OptimizerBenchmarkView result={result as OptimizerBenchmarkResult} />}
-      {kind === "simulation.dqn_training" && <DQNTrainingView result={result as DQNTrainingResult} />}
+      {(kind === "simulation.dqn_training" || kind === "simulation.ppo_training") && <DQNTrainingView result={result as DQNTrainingResult} />}
       {kind === "simulation.aura_evaluation" && <AuraEvaluationView result={result as AuraEvaluationResult} />}
       {kind === "simulation.sweep" && <SweepView result={result as SweepResult} />}
       {kind === "ml.benchmark" && <MlResultsView result={result as MlResult} jobId={job.id} />}
@@ -181,6 +182,7 @@ export default function JobDetail() {
       {kind === "analysis.edge_profile" && <EdgeView result={result as EdgeResult} />}
       {kind === "simulation.security" && <SecurityStudyView result={result as SecurityStudyResult} />}
       {kind === "forecasting" && <ForecastResultsView result={result as ForecastResult} />}
+      {kind === "vision.deep" && <LeafDeepView result={result as LeafDeepResult} />}
 
       <ParamsSection params={job.params} />
     </article>

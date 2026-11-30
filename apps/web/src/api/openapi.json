@@ -11525,6 +11525,7 @@
               "nsga2",
               "random_search",
               "dqn",
+              "ppo",
               "aura",
               "aura_noaoi",
               "aura_noreserve",

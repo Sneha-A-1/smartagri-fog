@@ -109,4 +109,4 @@ def test_training_plugin_reports_curve_and_comparison():
     reg = get_registry()
     assert reg.get("placement:dqn").runnable and not reg.get("placement:dqn").startable
     assert reg.get("simulation:dqn_training").startable
-    assert not reg.get("optimizer:ppo").runnable
+    assert reg.get("optimizer:ppo").runnable  # implemented in Phase 7f

@@ -39,6 +39,7 @@ BASELINE_NAMES = {
     "pso": "PSO (batch)",
     "aco": "ACO (batch)",
     "dqn": "DQN (learned)",
+    "ppo": "PPO (learned)",
 }
 DEFAULT_ALGORITHMS = [
     "aura",
@@ -201,7 +202,11 @@ class AuraEvaluation:
                     }
                 for a in p.algorithms:
                     placement_key, discipline = parse(a)
-                    extra = {"episode_s": p.duration_s, "episodes": 20} if placement_key == "dqn" else {}
+                    extra = (
+                        {"episode_s": p.duration_s, "episodes": 20 if placement_key == "dqn" else 40}
+                        if placement_key in ("dqn", "ppo")
+                        else {}
+                    )
                     placement = reg.create(f"placement:{placement_key}", extra)
                     t0 = time.perf_counter()
                     sim = simulate(

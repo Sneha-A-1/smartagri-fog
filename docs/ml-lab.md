@@ -53,7 +53,7 @@ Fold scores from cross-validation are not independent, because the training sets
 - **No hyperparameter tuning.** Tuning on the same folds and then reporting those folds would bias the comparison toward the tuned model. Nested cross-validation is planned. Until then, the parameters in the settings (or `model_params`) are used as given and recorded in the result.
 - **Leakage through your choice of inputs.** Leave out columns that are only known after the outcome, for example yield when predicting the crop. The lab cannot detect this for you.
 - **Cross-validation estimates performance on rows like the training rows.** It says nothing about other farms, seasons or sensors unless the data covers them.
-- **Deep models.** The small MLP here is a fully connected network on tabular inputs. LSTM, GRU and Transformer forecasters are in the Forecasting tab (see [forecasting.md](forecasting.md)); image CNNs are planned.
+- **Deep models.** The small MLP here is a fully connected network on tabular inputs. LSTM, GRU and Transformer forecasters are in the Forecasting tab (see [forecasting.md](forecasting.md)); a CNN, ResNet-18 and EfficientNet-B0 for leaf photos are in Crop health → Deep models (see [crop-health.md](crop-health.md)).
 
 ## Models
 

@@ -467,6 +467,7 @@ PLACEMENT_KEYS = Literal[
     "nsga2",
     "random_search",
     "dqn",
+    "ppo",
     # Implemented in the smartagri-proposed package (discovered through entry points).
     "aura",
     "aura_noaoi",

@@ -24,7 +24,7 @@ def test_plugin_catalogue_and_schema(client: TestClient) -> None:
     ids = {p["id"]: p for p in plugins}
     assert ids[DEMO]["status"] == "simulated" and ids[DEMO]["runnable"]
     assert ids["scheduler:aura"]["status"] == "implemented"
-    assert ids["optimizer:ppo"]["status"] == "planned"
+    assert ids["deep_model:yolo"]["status"] == "planned"
     planned = client.get("/api/plugins", params={"status": "planned"}).json()
     assert planned and all(p["status"] == "planned" for p in planned)
     detail = client.get(f"/api/plugins/{DEMO}").json()
@@ -41,8 +41,8 @@ def test_validate_params(client: TestClient) -> None:
 
 
 def test_planned_plugin_cannot_be_run(client: TestClient) -> None:
-    resp = client.post("/api/jobs", json={"plugin_id": "optimizer:ppo", "params": {}})
-    assert resp.status_code == 409 and "Phase 4" in resp.json()["detail"]
+    resp = client.post("/api/jobs", json={"plugin_id": "deep_model:yolo", "params": {}})
+    assert resp.status_code == 409 and "Phase 8" in resp.json()["detail"]
 
 
 def test_building_block_plugin_is_not_a_job(client: TestClient) -> None:

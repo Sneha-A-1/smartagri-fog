@@ -15,11 +15,13 @@ from smartagri_core.sim import (  # noqa: F401
     opt_benchmark,
     opt_placement,
     policies,
+    ppo_placement,
     runner,
     security_study,
     sweep,
     trace,
 )
 from smartagri_core.ts import lab as ts_lab  # noqa: F401
+from smartagri_core.vision import deep_lab as vision_deep_lab  # noqa: F401
 from smartagri_core.vision import lab as vision_lab  # noqa: F401
 from smartagri_core.xai import explain  # noqa: F401

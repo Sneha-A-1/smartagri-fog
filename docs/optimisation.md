@@ -1,4 +1,4 @@
-# Metaheuristic and learned schedulers, and the Optimization lab (Phases 4a and 4b)
+# Metaheuristic and learned schedulers, and the Optimization lab (Phases 4a, 4b and 7f)
 
 This phase adds six population-based optimisers and a random-search baseline as batch schedulers, a benchmark
 that compares them fairly, and the **Optimization lab** page. Everything here is implemented and runs; all
@@ -146,10 +146,10 @@ itself come next.
 
 - **Optimization lab** (Research → Optimization lab):
   - *Metaheuristic benchmark* tab: set the scenario, optimisers, budget, windows and runs, then Run benchmark.
-  - *Learned scheduler (DQN)* tab: set the training episodes and test workloads, then Train and evaluate.
+  - *Learned schedulers (DQN, PPO)* tab: choose DQN or PPO, set the training episodes and test workloads, then Train and evaluate.
   Progress shows on the page; finished runs can be reopened from the list.
 - **Experiments**: choose `ga`, `pso`, `aco`, `gwo`, `woa`, `nsga2` or `random_search` as batch placements, or
-  `dqn` as a learned online placement, to compare them end to end with significance tests.
+  `dqn` or `ppo` as a learned online placement, to compare them end to end with significance tests.
 - **Command line**:
 
   ```powershell
@@ -157,6 +157,7 @@ itself come next.
   uv run smartagri plugins run simulation:optimizer_benchmark --set seed_heuristics=false --set replications=30 --out results\optimisers-unseeded
   uv run smartagri plugins run simulation:dqn_training --out results\dqn
   uv run smartagri plugins run simulation:dqn_training --set intensity=60 --set episode_s=3600 --set episodes=20 --out results\dqn-heavy
+  uv run smartagri plugins run simulation:ppo_training --out results\ppo
   ```
 
 ## Learned scheduler: Deep Q-Network (Phase 4b)
@@ -226,13 +227,70 @@ There it has the lowest 95th-percentile response of all policies and uses 28% le
 edge-ward still has the lowest mean response and energy. **Rule of thumb:** under heavy load, make
 `episode_s` at least as long as the period you test on.
 
+## Learned scheduler: Proximal Policy Optimization (Phase 7f)
+
+`placement:ppo` is a second learned online scheduler, trained with PPO (Schulman et al., 2017). Like the DQN it is
+pure numpy (`smartagri_core.sched.ppo`, `smartagri_core.sim.ppo_placement`) and needs no GPU or extra packages.
+
+- **Same inputs and reward as the DQN:** the 13 scale-free features of each (task, node) pair and the reward per
+  decision described above (±w for the deadline, minus 0.1 × relative energy and 0.1 × relative cost).
+- **Policy:** a network (two hidden layers of 32 ReLU units) scores each eligible node; a softmax over the scores
+  gives the probability of sending the task there. During training the node is *sampled* from these
+  probabilities, which is PPO's own exploration; in use, the most probable node is chosen.
+- **Value:** a second network of the same size estimates the value of a decision from the mean, minimum and maximum
+  of the candidate features.
+- **Update after each episode:** generalised advantage estimation over the decisions in arrival order (γ = 0.5,
+  λ = 0.9), advantages normalised; 4 epochs of minibatches of 256 decisions on the clipped surrogate objective
+  (clip 0.2) with an entropy bonus of 0.01, the value network fitted to the returns; Adam (policy 0.001, value
+  0.001) with gradient norms clipped at 1. Gradients are derived by hand for softmaxes over sets of different sizes.
+- **Training data:** 60 episodes of 600 s by default, each a fresh workload with seeds from 2,000,003 (disjoint from
+  experiment seeds and from the DQN's). Deterministic for given parameters; cached like the DQN.
+
+Tests (`packages/core/tests/test_ppo.py`) check the policy gradient against finite differences, that clipping stops
+the gradient outside the trust region, the advantage formula, bit-for-bit reproducible training, and the
+training-and-evaluation run.
+
+### `simulation:ppo_training`
+
+Trains PPO (and, by default, the DQN with its default settings), then compares both with MCT, edge-ward,
+least-loaded and random placement on the same held-out workloads as `simulation:dqn_training`. Default network,
+intensity 20, 60 episodes of 600 s (47 s of training on the development machine; the DQN 17 s), 10 held-out
+one-hour workloads, FCFS queues (result in `docs/data/ppo-training.json`):
+
+| Policy | Deadlines met | Mean response (s) | 95th pct response (s) | Dynamic energy (kJ) | Cloud cost ($) | Decision time (µs) |
+| --- | --- | --- | --- | --- | --- | --- |
+| PPO (learned) | 99.99% | 3.24 | 7.30 | 64.9 | 0.000 | 104 |
+| DQN (learned) | 99.998% | 1.92 | 8.16 | 33.9 | 0.104 | 75 |
+| MCT | 100% | 1.22 | 5.12 | 31.9 | 0.115 | 17 |
+| Edge-ward | 100% | 1.78 | 5.01 | 40.0 | 0.086 | 7 |
+| Least loaded | 99.96% | 1.94 | 5.19 | 42.9 | 0.077 | 6 |
+| Random | 88.9% | 8.64 | 49.5 | 56.7 | 0.027 | 5 |
+
+- **Deadlines:** PPO is not significantly different from the DQN, MCT, edge-ward or least-loaded (Holm-corrected
+  Wilcoxon), and better than random.
+- **Energy and response:** PPO uses the most energy of all six policies, random placement included, and has the
+  second-slowest mean response after random. The DQN, MCT, edge-ward and least-loaded are significantly better on
+  both (Holm p = 0.029, the smallest possible with 10 workloads).
+- **Why:** PPO never uses the cloud (cost 0). On two held-out workloads it earned the **highest** mean reward per
+  decision of the four learned and greedy policies checked (PPO 2.3362, MCT 2.3359, DQN 2.3313, edge-ward 2.3282),
+  so it optimises the reward it was given. That reward penalises energy *relative to the dearest candidate for the
+  same task* and cloud cost in the same way, so a small task and a 200,000-MI yield prediction weigh the same.
+  Keeping heavy tasks on edge and fog nodes avoids the cost penalty and costs little reward, but many joules.
+- **Learning is slow:** after 60 episodes the policy still chose a non-greedy node in 49% of training decisions
+  (entropy 1.13 nats, down from 1.94). More episodes, a reward that weighs energy in joules, or a lower entropy
+  bonus are the obvious next experiments; none were tuned here.
+
+**Takeaway for the thesis:** both learned schedulers meet deadlines at this load but neither beats the greedy MCT
+on energy or response; the PPO result shows how directly a learned policy follows its reward design.
+
 ## Still planned
 
-- PPO (catalogue entry `optimizer:ppo`): not built. DQN covers the learned-baseline role in the AURA comparison.
 - AURA, its scenarios (monsoon burst, heat wave, cloud disconnection, fog failure) and ablations (Phase 4c).
 
 ## References
 
+- Schulman, Wolski, Dhariwal, Radford and Klimov, Proximal policy optimization algorithms, arXiv:1707.06347, 2017;
+  Schulman et al., High-dimensional continuous control using generalized advantage estimation, ICLR 2016.
 - Holland, *Adaptation in Natural and Artificial Systems*, 1975; Goldberg, *Genetic Algorithms*, 1989.
 - Kennedy and Eberhart, Particle swarm optimization, Proc. ICNN, 1995; Shi and Eberhart, A modified particle
   swarm optimizer, Proc. IEEE CEC, 1998.

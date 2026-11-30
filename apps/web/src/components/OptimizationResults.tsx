@@ -330,7 +330,10 @@ function ParetoView({ result, pareto }: { result: OptimizerBenchmarkResult; pare
 }
 
 export type DQNTrainingResult = {
-  kind: "simulation.dqn_training";
+  kind: "simulation.dqn_training" | "simulation.ppo_training";
+  learner?: "dqn" | "ppo";
+  title?: string;
+  names?: Record<string, string>;
   data_origin: string;
   params: Record<string, number | boolean | string>;
   history: { episode: number; epsilon: number; mean_reward: number | null; deadline_success_rate: number; energy_dynamic_j: number; loss: number | null }[];
@@ -339,10 +342,11 @@ export type DQNTrainingResult = {
   metrics: string[];
   table: Record<string, Record<string, Summary>>;
   stats: Record<string, Analysis>;
-  summary: { episodes: number; evaluation_replications: number; dqn_deadline_rate: number; verdict: string };
+  summary: { episodes: number; evaluation_replications: number; dqn_deadline_rate?: number; learner_deadline_rate?: number; verdict: string };
 };
 
 const POLICY_NAMES: Record<string, string> = {
+  ppo: "PPO (learned)",
   dqn: "DQN (learned)",
   mct: "MCT",
   edge_ward: "Edge-ward",
@@ -384,18 +388,20 @@ function EpisodeChart({ data, field, title, unit }: { data: DQNTrainingResult["h
 
 export function DQNTrainingView({ result }: { result: DQNTrainingResult }) {
   const [metric, setMetric] = useState("deadline_success_rate");
-  const name = (k: string) => POLICY_NAMES[k] ?? k;
+  const name = (k: string) => POLICY_NAMES[k] ?? result.names?.[k] ?? k;
+  const ppo = result.learner === "ppo";
+  const rate = result.summary.learner_deadline_rate ?? result.summary.dqn_deadline_rate ?? NaN;
   return (
     <div className="space-y-10">
       <section>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold">DQN training and evaluation</h2>
+          <h2 className="text-lg font-semibold">{result.title ?? "DQN training and evaluation"}</h2>
           <OriginBadge origin={result.data_origin} />
         </div>
         <p className="mt-2 max-w-3xl text-sm text-ink-2">
           Trained for {result.summary.episodes} episodes of {fmt(Number(result.params.episode_s))} simulated seconds on fresh workloads
           ({fmt(result.training_seconds)} s of computing), then compared with online baselines on {result.summary.evaluation_replications}{" "}
-          held-out workloads it never saw. Deadlines met by the DQN: {fmt(result.summary.dqn_deadline_rate)}%.{" "}
+          held-out workloads it never saw. Deadlines met by {ppo ? "PPO" : "the DQN"}: {fmt(rate)}%.{" "}
           {result.stats.deadline_success_rate.verdict}
         </p>
       </section>
@@ -403,13 +409,14 @@ export function DQNTrainingView({ result }: { result: DQNTrainingResult }) {
       <section>
         <h3 className="font-semibold">Learning curve</h3>
         <p className="mt-1 text-xs text-ink-3">
-          Measured on each training episode while the policy still explores, so it is noisier and lower than the evaluation below.
+          Measured on each training episode while the policy still explores{ppo ? " (it samples nodes from its own probabilities)" : ""}, so it is noisier
+          and lower than the evaluation below.
         </p>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <EpisodeChart data={result.history} field="deadline_success_rate" title="Deadlines met (%)" unit="%" />
           <EpisodeChart data={result.history} field="mean_reward" title="Mean reward per decision" unit="" />
           <EpisodeChart data={result.history} field="energy_dynamic_j" title="Dynamic energy (J)" unit="J" />
-          <EpisodeChart data={result.history} field="loss" title="Training loss (Huber)" unit="" />
+          <EpisodeChart data={result.history} field="loss" title={ppo ? "Training loss (clipped surrogate + value)" : "Training loss (Huber)"} unit="" />
         </div>
       </section>
 

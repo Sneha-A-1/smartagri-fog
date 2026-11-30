@@ -3710,7 +3710,7 @@ export interface components {
              * @default mct
              * @enum {string}
              */
-            placement: "random" | "round_robin" | "least_loaded" | "mct" | "cloud_only" | "edge_ward" | "min_min" | "max_min" | "ga" | "pso" | "aco" | "gwo" | "woa" | "nsga2" | "random_search" | "dqn" | "aura" | "aura_noaoi" | "aura_noreserve" | "aura_staticreserve" | "aura_noreliability" | "aura_singletier";
+            placement: "random" | "round_robin" | "least_loaded" | "mct" | "cloud_only" | "edge_ward" | "min_min" | "max_min" | "ga" | "pso" | "aco" | "gwo" | "woa" | "nsga2" | "random_search" | "dqn" | "ppo" | "aura" | "aura_noaoi" | "aura_noreserve" | "aura_staticreserve" | "aura_noreliability" | "aura_singletier";
             /**
              * Discipline
              * @default edf

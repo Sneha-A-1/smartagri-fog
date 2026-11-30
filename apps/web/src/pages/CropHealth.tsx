@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  useDeleteImageDataset, useDiagnose, useImageDatasets, useImageExamples, useMlModels, useUpdateImageDataset, useUploadImageDataset,
+  useDeleteImageDataset, useDiagnose, useImageDatasets, useImageExamples, useMlModels, usePlugins, useUpdateImageDataset, useUploadImageDataset,
 } from "@/api/hooks";
 import type { components } from "@/api/schema";
 import { ci, NumField, RunPicker, RunStatus, TabBar, useAnalysis } from "@/components/AnalysisKit";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { type MlResult, MlResultsView } from "@/components/MlResults";
+import { type LeafDeepResult, LeafDeepView } from "@/components/LeafDeepResults";
 import { PageHeader } from "@/components/PageHeader";
 import { OriginBadge } from "@/components/StatusBadge";
 import { ContributionBars } from "@/components/XaiResults";
@@ -16,7 +17,7 @@ import { formatTime } from "@/lib/format";
 
 const PLUGIN = "analysis:crop_health";
 type Collection = components["schemas"]["ImageDatasetOut"];
-type Tab = "collections" | "train" | "diagnose";
+type Tab = "collections" | "train" | "deep" | "diagnose";
 
 const MODELS: [string, string, boolean][] = [
   ["majority", "Majority class (baseline)", true],
@@ -275,6 +276,99 @@ function TrainTab() {
   );
 }
 
+const DEEP_PLUGIN = "analysis:leaf_deep";
+/** [key, label, on by default, plugin needed] */
+const APPROACHES: [string, string, boolean, string | null][] = [
+  ["measurements:hist_gradient_boosting", "Measurements + gradient boosting", true, null],
+  ["measurements:svm", "Measurements + support vector machine", true, null],
+  ["cnn", "CNN trained from scratch", true, "deep_model:cnn"],
+  ["resnet", "ResNet-18 (ImageNet), frozen + logistic regression", true, "deep_model:resnet"],
+  ["efficientnet", "EfficientNet-B0 (ImageNet), frozen + logistic regression", true, "deep_model:efficientnet"],
+  ["resnet_finetune", "ResNet-18, last stage fine-tuned (slow)", false, "deep_model:resnet"],
+  ["efficientnet_finetune", "EfficientNet-B0, last blocks fine-tuned (slow)", false, "deep_model:efficientnet"],
+];
+
+function DeepTab() {
+  const a = useAnalysis(DEEP_PLUGIN);
+  const { data } = useImageDatasets();
+  const { data: plugins } = usePlugins();
+  const ok = (id: string | null) => !id || plugins?.find((x) => x.id === id)?.status === "implemented";
+  const missing = plugins !== undefined && !ok("deep_model:cnn");
+  const list = data ?? [];
+  const fromRun = (a.job?.params as { image_dataset_id?: string } | undefined)?.image_dataset_id ?? "";
+  const [chosen, setCollection] = useState("");
+  const collection = chosen || (list.some((c) => c.id === fromRun) ? fromRun : "");
+  const current = list.find((c) => c.id === collection);
+  const [picked, setPicked] = useState(APPROACHES.filter((x) => x[2]).map((x) => x[0]));
+  const [nums, setNums] = useState({ folds: 5, repeats: 2, seed: 1, cap: 0 });
+  const approaches = picked.filter((k) => ok(APPROACHES.find((x) => x[0] === k)![3]));
+  const toggle = (k: string) => setPicked((x) => (x.includes(k) ? x.filter((y) => y !== k) : APPROACHES.map((m) => m[0]).filter((m) => m === k || x.includes(m))));
+  return (
+    <div className="grid gap-10 lg:grid-cols-[21rem_1fr]">
+      <aside>
+        <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
+          e.preventDefault();
+          a.run({ image_dataset_id: collection, approaches, folds: nums.folds, repeats: nums.repeats, seed: nums.seed, max_per_class: nums.cap > 0 ? nums.cap : null });
+        }}>
+          <h2 className="font-semibold">Deep models against measurements</h2>
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs text-ink-3">Photo collection</span>
+            <select value={collection} onChange={(e) => setCollection(e.target.value)} className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm">
+              <option value="">Choose…</option>
+              {list.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.images} photos)</option>)}
+            </select>
+            {current && <span className="mt-1.5 flex items-center gap-2 text-[11px] text-ink-3"><OriginBadge origin={current.origin} />{current.grouped ? "Grouped folds (labels.csv)" : "No groups: one photo per leaf is assumed"}</span>}
+          </label>
+          <fieldset>
+            <legend className="text-xs text-ink-3">Approaches</legend>
+            <div className="mt-2 space-y-1.5">
+              {APPROACHES.map(([k, text, , id]) => (
+                <label key={k} className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" disabled={!ok(id)} checked={approaches.includes(k)} onChange={() => toggle(k)} />
+                  <span className={ok(id) ? "" : "text-ink-3"}>{text}</span>
+                </label>
+              ))}
+            </div>
+            {missing && (
+              <p className="mt-2 rounded-lg bg-surface-2 p-2 text-[11px] text-ink-2">
+                The deep models need PyTorch. Stop the app, run <code>uv sync --group deep</code> once (about 200 MB), and start it again.
+              </p>
+            )}
+          </fieldset>
+          <div className="grid grid-cols-3 gap-3">
+            <NumField label="Folds" value={nums.folds} min={2} max={20} onChange={(v) => setNums((n) => ({ ...n, folds: v }))} />
+            <NumField label="Repeats" value={nums.repeats} min={1} max={10} onChange={(v) => setNums((n) => ({ ...n, repeats: v }))} />
+            <NumField label="Seed" value={nums.seed} min={0} onChange={(v) => setNums((n) => ({ ...n, seed: v }))} />
+          </div>
+          <NumField label="Photos per class (0: all)" value={nums.cap} min={0} max={5000} onChange={(v) => setNums((n) => ({ ...n, cap: v }))}
+            hint="Try 30 first: deep models train on the CPU." />
+          {a.start.error && <p className="text-sm text-danger">{a.start.error.message}</p>}
+          <Button type="submit" variant="primary" className="w-full" disabled={!collection || approaches.length === 0 || a.start.isPending || a.active}>
+            {a.active ? "Training…" : `Compare ${approaches.length} approaches`}
+          </Button>
+          <p className="text-[11px] text-ink-3">
+            The first run downloads the ImageNet weights once (about 45 MB for ResNet-18 and 21 MB for EfficientNet-B0). On about 700 photos, the
+            default comparison takes 30–45 minutes on a laptop; the fine-tuned networks add about 15 minutes each.
+          </p>
+        </form>
+      </aside>
+      <section className="min-w-0">
+        <RunPicker a={a} label="Run" />
+        <RunStatus a={a} empty={
+          <>
+            <h2 className="font-semibold">No deep-model comparison yet</h2>
+            <p className="mt-1 max-w-xl text-sm text-ink-2">
+              A small CNN trained from scratch, and ResNet-18 and EfficientNet-B0 pretrained on ImageNet, are compared with the hand-crafted
+              measurements on the same folds, with the same tests, and with their cost per photo.
+            </p>
+          </>
+        } />
+        {a.result ? <LeafDeepView result={a.result as LeafDeepResult} /> : null}
+      </section>
+    </div>
+  );
+}
+
 function PhotoExtras({ r }: { r: MlResult }) {
   const im = r.images;
   if (!im) return null;
@@ -421,17 +515,18 @@ function DiagnoseTab() {
 export default function CropHealth() {
   const [search, setSearch] = useSearchParams();
   const t = search.get("tab");
-  const tab: Tab = t === "train" || t === "diagnose" ? t : "collections";
+  const tab: Tab = t === "train" || t === "diagnose" || t === "deep" ? t : "collections";
   return (
     <div>
       <PageHeader
         title="Crop health"
         lead="Upload labelled leaf photos, compare classifiers on colour, lesion and texture measurements with honest statistics, and diagnose new photos with a saved model."
       />
-      <TabBar tabs={[["collections", "Photo collections"], ["train", "Train and compare"], ["diagnose", "Diagnose"]]} value={tab}
+      <TabBar tabs={[["collections", "Photo collections"], ["train", "Train and compare"], ["deep", "Deep models"], ["diagnose", "Diagnose"]]} value={tab}
         onChange={(k) => setSearch(k === "collections" ? {} : { tab: k })} />
       {tab === "collections" && <CollectionsTab />}
       {tab === "train" && <TrainTab />}
+      {tab === "deep" && <DeepTab />}
       {tab === "diagnose" && <DiagnoseTab />}
     </div>
   );

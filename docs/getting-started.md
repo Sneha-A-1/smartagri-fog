@@ -18,7 +18,7 @@ terminal to stop it.
 
 The first `setup.ps1` takes a few minutes; later runs are quick.
 
-**Optional: deep learning models.** The LSTM, GRU and Transformer forecasters need PyTorch (about 200 MB, CPU only).
+**Optional: deep learning models.** The LSTM, GRU and Transformer forecasters and the CNN, ResNet and EfficientNet leaf models need PyTorch (about 200 MB, CPU only).
 Install it once with `uv sync --group deep`; `setup.ps1` and `start.ps1` keep it afterwards. See
 [forecasting.md](forecasting.md).
 

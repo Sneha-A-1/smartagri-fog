@@ -1,10 +1,11 @@
-# Crop health (Phase 6b)
+# Crop health (Phases 6b and 7f)
 
-Crop health trains classifiers on your own labelled leaf photos and diagnoses new photos with the best one. Everything runs on the laptop's CPU: there is no GPU and nothing to download.
+Crop health trains classifiers on your own labelled leaf photos and diagnoses new photos with the best one. Everything runs on the laptop's CPU: there is no GPU. The hand-crafted measurements need nothing to download; the optional deep models (Phase 7f, below) need PyTorch and download ImageNet weights once.
 
-- **In the platform:** Agri-intelligence → **Crop health**. There are three tabs:
+- **In the platform:** Agri-intelligence → **Crop health**. There are four tabs:
   - *Photo collections*: upload, browse, and write advice per class.
   - *Train and compare*: compare classifiers on a collection.
+  - *Deep models*: compare a CNN, ResNet-18 and EfficientNet-B0 with the measurements (Phase 7f).
   - *Diagnose*: predict the class of new photos with a saved model version.
 - **Command line:**
   ```powershell
@@ -169,12 +170,86 @@ How to read these numbers:
 
 On the drawn leaves (5 × 5 folds, grouped), random forest reaches 0.998 macro F1, gradient boosting 0.978, logistic regression 0.975, SVM 0.952 and k-nearest neighbours 0.931. This only shows that the pipeline works: the drawn symptoms are much easier to tell apart than real ones.
 
+## Deep models (Phase 7f)
+
+`analysis:leaf_deep` compares deep networks with the hand-crafted measurements on **the same seeded folds** (whole
+leaves on one side), with the same metrics and corrected resampled t-tests as above.
+
+| Approach | What is trained in each fold |
+| --- | --- |
+| Measurements + gradient boosting / SVM | The Phase 6b reference: a classifier on the 58 measurements |
+| CNN from scratch | Four convolution blocks (32, 64, 128, 128 filters), global pooling, dropout; 96 px photos, random flips and quarter turns, Adam, early stopping |
+| ResNet-18, frozen | Nothing in the network: each 224 px photo becomes a 512-value ImageNet embedding once; a logistic regression is trained on it |
+| EfficientNet-B0, frozen | The same with a 1,280-value embedding |
+| ResNet-18, last stage fine-tuned | The last residual stage (layer4, 8.4 M weights) and a new output layer; earlier layers frozen and computed once |
+| EfficientNet-B0, last blocks fine-tuned | Its last two blocks (1.1 M weights) and a new output layer |
+
+- **Optional install:** `uv sync --group deep` (PyTorch and torchvision, CPU only). Without it the deep approaches
+  are *needs integration* and greyed out.
+- **Weights:** torchvision's ImageNet weights, downloaded once from download.pytorch.org (`resnet18-f37072fd.pth`,
+  45 MB; `efficientnet_b0_rwightman-7f5810bc.pth`, 21 MB). The file names, which contain a hash of the contents,
+  are recorded in every result.
+- **No leakage:** the embeddings and frozen layers do not use labels, so they are computed once for all photos;
+  everything that learns from labels is trained inside the training fold, and early stopping uses a seeded 15% of
+  the training fold (whole leaves), never the test fold.
+- **Reproducible:** one CPU thread, PyTorch's deterministic algorithms and seeded generators; the frozen approaches
+  repeat exactly (tested), the trained ones on the same machine and library versions.
+- **Command line:** `uv run smartagri plugins run analysis:leaf_deep --params <file> --out results\leaf-deep`, with
+  `images` pointing to the ZIP as in `docs/data/samples/crop-health-synthetic.json`.
+
+### Results: PlantVillage tomato sample (real photos)
+
+The same 685 photos and 614 leaves as above, 5 folds × 2 repeats, seed 1. Run time 66 minutes on the 2-core
+development machine. Full result: `docs/data/leaf-deep-plantvillage-tomato.json`.
+
+| Approach | Macro F1 | Accuracy | Against fine-tuned ResNet-18 (Holm) | Time per photo | Trained size |
+| --- | --- | --- | --- | --- | --- |
+| ResNet-18, last stage fine-tuned (reference) | 0.934 ± 0.022 | 0.942 | – | 47 ms | 32 MB |
+| EfficientNet-B0, last blocks fine-tuned | 0.919 ± 0.025 | 0.930 | no significant difference (p = 0.56) | 44 ms | 4.4 MB |
+| EfficientNet-B0, frozen + logistic regression | 0.910 ± 0.054 | 0.922 | no significant difference (p = 0.56) | 42 ms | 56 kB |
+| ResNet-18, frozen + logistic regression | 0.873 ± 0.027 | 0.887 | fine-tuned better (p = 0.003) | 41 ms | 23 kB |
+| CNN from scratch | 0.853 ± 0.065 | 0.868 | no significant difference (p = 0.073) | 6 ms | 955 kB |
+| Measurements + gradient boosting | 0.822 ± 0.046 | 0.843 | fine-tuned better (p < 0.001) | 0.1 ms + measuring | 1.3 MB |
+| Measurements + SVM | 0.822 ± 0.050 | 0.845 | fine-tuned better (p = 0.001) | 0.05 ms + measuring | 179 kB |
+
+Time per photo is on one CPU thread and includes the frozen network where one is used (about 41 ms for either
+network at 224 px). A pretrained approach also needs the network itself on the device: 11.7 M weights (45 MB) for
+ResNet-18, 5.3 M (21 MB) for EfficientNet-B0. Training times per fold were measured while other jobs shared the
+machine, so they are not reported as benchmarks (the result file has them).
+
+Recall per class (out of fold, first repetition):
+
+| Approach | Bacterial spot | Early blight | Late blight | Septoria leaf spot | Healthy |
+| --- | --- | --- | --- | --- | --- |
+| ResNet-18, fine-tuned | 0.98 | 0.85 | 0.94 | 0.89 | 1.00 |
+| EfficientNet-B0, frozen | 0.96 | 0.82 | 0.91 | 0.87 | 1.00 |
+| CNN from scratch | 0.90 | 0.83 | 0.67 | 0.89 | 0.96 |
+| Measurements + gradient boosting | 0.89 | 0.70 | 0.79 | 0.67 | 0.99 |
+
+What this shows:
+
+- **Pretrained networks beat the hand-crafted measurements clearly:** +0.11 macro F1 for the fine-tuned ResNet-18
+  (0.934 against 0.822), significant against both measurement models.
+- **A frozen EfficientNet-B0 with a logistic regression gets most of the way** (0.910) with a 56 kB trained part and
+  no training of the network, which matters for the edge: only the head changes per farm.
+- **Fine-tuning helps ResNet-18 significantly** (0.873 → 0.934), EfficientNet-B0 less (0.910 → 0.919, not
+  significant).
+- **A CNN from scratch on about 470 training photos** (each training fold minus its early-stopping share) reaches 0.853, between the measurements and the pretrained networks,
+  and varies most between folds (± 0.065): there are too few photos to learn good features from zero.
+- **Early blight remains the hardest class** for every approach; the fine-tuned ResNet-18 confuses it with late
+  blight in 6 of 125 photos.
+- **The same caution applies:** these are lab photos on plain backgrounds. Mohanty et al. (2016) reported large drops
+  for deep models on field photos; a field collection is needed to know how these approaches fare outdoors.
+
 ## Honest limits
 
 - **Not a diagnosis.** The model only separates the classes it was trained on. A disease that is not in the collection is still given one of the known classes, sometimes with high probability. The "unlike every training photo" check catches some of these cases, not all.
 - **Labels.** The labels are as good as whoever assigned them. A wrong label is learned.
 - **Segmentation** needs a fairly plain background. On cluttered field photos the measurements describe the scene, not the leaf.
-- **No tuning.** As in the ML lab, there is no hyperparameter tuning yet, and deep models are planned.
+- **No tuning.** As in the ML lab, there is no hyperparameter tuning; the deep models use the defaults below.
+- **Saved versions and diagnosis use the measurements.** The deep models are compared, not yet saved as versions.
+- **YOLO (object detection) stays planned.** Training a detector needs photos with a box drawn around every pest or
+  lesion, and the project has no such annotated collection yet.
 
 ## References
 
@@ -184,3 +259,6 @@ On the drawn leaves (5 × 5 folds, grouped), random forest reaches 0.998 macro F
 - Haralick, R. M., Shanmugam, K. & Dinstein, I. (1973). Textural features for image classification. *IEEE Trans. Syst. Man Cybern.* 3, 610–621.
 - Otsu, N. (1979). A threshold selection method from gray-level histograms. *IEEE Trans. Syst. Man Cybern.* 9, 62–66.
 - Nadeau, C. & Bengio, Y. (2003). Inference for the generalization error. *Machine Learning* 52, 239–281.
+- He, K., Zhang, X., Ren, S. & Sun, J. (2016). Deep residual learning for image recognition. *CVPR 2016*.
+- Tan, M. & Le, Q. V. (2019). EfficientNet: rethinking model scaling for convolutional neural networks. *ICML 2019*.
+- Deng, J. et al. (2009). ImageNet: a large-scale hierarchical image database. *CVPR 2009*.

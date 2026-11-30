@@ -186,8 +186,11 @@ function BenchmarkPanel() {
 }
 
 const DQN_PLUGIN = "simulation:dqn_training";
+const PPO_PLUGIN = "simulation:ppo_training";
 
 type DQNForm = {
+  clip: number;
+  entropy: number;
   farms: number;
   intensity: number;
   duration_s: number;
@@ -201,6 +204,8 @@ type DQNForm = {
 };
 
 const DQN_DEFAULTS: DQNForm = {
+  clip: 0.2,
+  entropy: 0.01,
   farms: 4,
   intensity: 20,
   duration_s: 3600,
@@ -217,14 +222,22 @@ function DQNPanel() {
   const [search, setSearch] = useSearchParams();
   const { data: jobs } = useJobs();
   const start = useStartJob();
+  const [learner, setLearner] = useState<"dqn" | "ppo">("dqn");
   const [form, setForm] = useState(DQN_DEFAULTS);
-  const mine = (jobs ?? []).filter((j) => j.plugin_id === DQN_PLUGIN);
+  const mine = (jobs ?? []).filter((j) => j.plugin_id === DQN_PLUGIN || j.plugin_id === PPO_PLUGIN);
   const jobId = search.get("job") ?? mine[0]?.id ?? "";
   const { data: job } = useJob(jobId);
   const { data: result } = useJobResult(jobId, job?.status === "succeeded" && !!job.has_result);
   const active = job?.status === "running" || job?.status === "queued";
-  const go = () =>
-    start.mutate({ plugin_id: DQN_PLUGIN, params: { ...form } }, { onSuccess: (j) => setSearch({ tab: "dqn", job: j.id }) });
+  const go = () => {
+    const { clip, entropy, ...common } = form;
+    const params = learner === "ppo" ? { ...common, clip, entropy } : common;
+    start.mutate({ plugin_id: learner === "ppo" ? PPO_PLUGIN : DQN_PLUGIN, params }, { onSuccess: (j) => setSearch({ tab: "dqn", job: j.id }) });
+  };
+  const pick = (l: "dqn" | "ppo") => {
+    setLearner(l);
+    setForm((f) => ({ ...f, episodes: l === "ppo" ? 60 : 30 }));
+  };
   const num = (label: string, k: keyof DQNForm, step = "any", hint?: string) => (
     <label className="block text-sm">
       <span className="mb-1 block text-xs text-ink-3">{label}</span>
@@ -239,9 +252,19 @@ function DQNPanel() {
       <aside className="space-y-6">
         <section className="rounded-xl border border-line bg-surface p-5">
           <h2 className="font-semibold">Train and evaluate</h2>
-          <p className="mt-1 text-xs text-ink-3">
-            The DQN learns to place each task as it arrives. It trains on fresh simulated workloads, then is tested against MCT,
-            edge-ward, least-loaded and random placement on workloads it has never seen.
+          <div className="mt-3 flex gap-1 rounded-lg bg-surface-2 p-1 text-sm" role="radiogroup" aria-label="Learner">
+            {(["dqn", "ppo"] as const).map((l) => (
+              <button key={l} type="button" role="radio" aria-checked={learner === l} onClick={() => pick(l)}
+                className={cn("flex-1 rounded-md px-2 py-1", learner === l ? "bg-surface text-ink shadow-sm" : "text-ink-2")}>
+                {l === "dqn" ? "DQN" : "PPO"}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-ink-3">
+            {learner === "dqn"
+              ? "The DQN learns a value for sending a task to each node and picks the best."
+              : "PPO learns the probability of sending a task to each node directly (policy gradient); the DQN is trained and compared too."}{" "}
+            It trains on fresh simulated workloads, then is tested against MCT, edge-ward, least-loaded and random placement on workloads it has never seen.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {num("Farms", "farms", "1")}
@@ -251,6 +274,8 @@ function DQNPanel() {
             {num("Discount (gamma)", "gamma", "0.05")}
             {num("Energy penalty", "lambda_energy", "0.05")}
             {num("Cost penalty", "lambda_cost", "0.05")}
+            {learner === "ppo" && num("Clipping", "clip", "0.05", "PPO's trust region")}
+            {learner === "ppo" && num("Entropy bonus", "entropy", "0.005", "Keeps exploring")}
             {num("Test length (s)", "duration_s", "60")}
             {num("Test workloads", "evaluation_replications", "1", "30 for a paper")}
             {num("Seed", "base_seed", "1")}
@@ -261,8 +286,8 @@ function DQNPanel() {
           </Button>
         </section>
         <p className="text-xs text-ink-3">
-          The trained policy is also the <Link to="/algorithms/placement:dqn" className="text-accent hover:underline">DQN placement</Link>,
-          which you can choose in Experiments. It trains once per network and settings, then reuses what it learned.
+          The trained policies are also the <Link to="/algorithms/placement:dqn" className="text-accent hover:underline">DQN</Link> and{" "}
+          <Link to="/algorithms/placement:ppo" className="text-accent hover:underline">PPO</Link> placements, which you can choose in Experiments. Each trains once per network and settings, then reuses what it learned.
         </p>
       </aside>
       <section className="min-w-0">
@@ -272,7 +297,7 @@ function DQNPanel() {
             <select value={jobId} onChange={(e) => setSearch({ tab: "dqn", job: e.target.value })}
               className="rounded-lg border border-line bg-surface px-2 py-1 text-sm">
               {mine.map((j) => (
-                <option key={j.id} value={j.id}>{formatTime(j.created_at)}, {j.status}</option>
+                <option key={j.id} value={j.id}>{j.plugin_id === PPO_PLUGIN ? "PPO" : "DQN"}, {formatTime(j.created_at)}, {j.status}</option>
               ))}
             </select>
           </label>
@@ -304,7 +329,7 @@ export default function Optimization() {
   const tab = search.get("tab") === "dqn" ? "dqn" : "benchmark";
   const tabs: [string, string][] = [
     ["benchmark", "Metaheuristic benchmark"],
-    ["dqn", "Learned scheduler (DQN)"],
+    ["dqn", "Learned schedulers (DQN, PPO)"],
   ];
   return (
     <div>

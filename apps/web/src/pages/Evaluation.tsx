@@ -43,6 +43,7 @@ const ALGORITHMS: { group: string; items: [string, string][] }[] = [
       ["min_min", "Min-Min (batch)"],
       ["nsga2", "NSGA-II (batch)"],
       ["dqn", "DQN (learned, slow: trains per scenario)"],
+      ["ppo", "PPO (learned, slow: trains per scenario)"],
     ],
   },
 ];

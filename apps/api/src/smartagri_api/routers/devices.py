@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -22,7 +23,7 @@ from smartagri_api.device_service import (
     new_token,
     top_up,
 )
-from smartagri_api.models import Device, Farm, FarmField, Reading, User
+from smartagri_api.models import Device, DeviceNonce, Farm, FarmField, Reading, User
 from smartagri_api.weather_service import WeatherUnavailable
 
 router = APIRouter(tags=["devices"])
@@ -57,6 +58,8 @@ class DevicePatch(BaseModel):
     longitude: float | None = Field(None, ge=-180, le=180)
     interval_min: int | None = Field(None, ge=1, le=1440)
     config: DeviceConfig | None = None
+    disabled: bool | None = Field(None, description="Refuse every reading from this device")
+    signed_only: bool | None = Field(None, description="Accept only signed readings (/api/ingest/signed)")
 
 
 class LatestValue(BaseModel):
@@ -82,6 +85,10 @@ class DeviceOut(BaseModel):
     online: bool
     latest: dict[str, LatestValue]
     token: str | None = Field(None, description="Only returned when created or reset; store it on the device")
+    token_created_at: datetime | None = None
+    token_last_used: datetime | None = None
+    disabled: bool = False
+    signed_only: bool = False
     note: str | None = None
 
 
@@ -154,6 +161,10 @@ def _out(session: Session, d: Device, token: str | None = None, note: str | None
         "online": is_online(d),
         "latest": _latest(session, d),
         "token": token,
+        "token_created_at": d.token_created_at,
+        "token_last_used": d.token_last_used,
+        "disabled": bool(d.disabled),
+        "signed_only": bool(d.signed_only),
         "note": note,
     }
 
@@ -226,6 +237,7 @@ def create_device(
         interval_min=body.interval_min,
         config=body.config.model_dump() if body.simulated else {},
         token_hash=token_hash,
+        token_created_at=None if body.simulated else datetime.now(UTC),
     )
     session.add(d)
     session.flush()
@@ -244,6 +256,11 @@ def update_device(
 ) -> dict[str, Any]:
     d = _get(session, device_id)
     changes = body.model_dump(exclude_unset=True)
+    if d.simulated and (changes.get("signed_only") or changes.get("disabled")):
+        raise HTTPException(422, "Simulated devices do not send readings, so they cannot be disabled or signed")
+    for k in ("disabled", "signed_only"):
+        if k in changes and changes[k] is None:
+            del changes[k]
     regenerate = d.simulated and any(k in changes for k in ("config", "field_id", "interval_min"))
     for k, v in changes.items():
         setattr(d, k, v)
@@ -275,6 +292,8 @@ def reset_token(
     if d.simulated:
         raise HTTPException(422, "Simulated devices do not use tokens")
     token, d.token_hash = new_token()
+    d.token_created_at, d.token_last_used = datetime.now(UTC), None
+    session.query(DeviceNonce).filter(DeviceNonce.device_id == d.id).delete()
     audit(session, user, "device.token_reset", "device", d.id)
     session.commit()
     return _out(session, d, token=token)
@@ -326,25 +345,40 @@ def device_readings(
     }
 
 
-@router.post("/ingest", response_model=IngestOut, tags=["ingest"])
-def ingest(
-    body: IngestIn,
-    x_device_token: str = Header(..., description="The device's token"),
-    session: Session = Depends(get_session),
-) -> dict[str, Any]:
-    """For real devices: store readings authenticated by the device token (no user login)."""
-    d = session.get(Device, body.device_id)
-    if (
-        d is None
-        or d.simulated
-        or not d.token_hash
-        or not hmac.compare_digest(hash_token(x_device_token), d.token_hash)
-    ):
+SIGNATURE_WINDOW_S = 300  # signed readings older or newer than this are refused (clock skew and replay window)
+_NONCE_OK = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
+
+
+def signing_key(token_hash: str) -> bytes:
+    """The key a device signs with: SHA-256 of its token (the server stores exactly this, never the token)."""
+    return bytes.fromhex(token_hash)
+
+
+def signature(token_hash: str, timestamp: str, nonce: str, body: bytes) -> str:
+    return hmac.new(signing_key(token_hash), f"{timestamp}\n{nonce}\n".encode() + body, hashlib.sha256).hexdigest()
+
+
+def _refuse(session: Session, device_id: str, code: int, reason: str, message: str) -> HTTPException:
+    """Record a refused device request in the audit log (never the token or signature), then return the error."""
+    session.rollback()
+    audit(session, None, "device.auth_failed", "device", device_id[:64], reason=reason)
+    session.commit()
+    return HTTPException(code, message)
+
+
+def _usable(d: Device | None) -> Device:
+    if d is None or d.simulated or not d.token_hash:
         raise HTTPException(401, "Unknown device or wrong token")
+    if d.disabled:
+        raise HTTPException(403, "This device is disabled; enable it on the Security page")
+    return d
+
+
+def _store(session: Session, d: Device, readings: list[IngestReading]) -> dict[str, Any]:
     allowed = set(KINDS[d.kind]["metrics"])
     now = datetime.now(UTC)
     stored = dup = 0
-    for r in body.readings:
+    for r in readings:
         if r.metric not in allowed:
             raise HTTPException(
                 422, f"A {KINDS[d.kind]['label'].lower()} reports {', '.join(sorted(allowed)) or 'nothing'}"
@@ -359,8 +393,79 @@ def ingest(
         session.add(Reading(device_id=d.id, ts=ts, metric=r.metric, value=r.value, origin="real"))
         stored += 1
         d.last_seen = max(d.last_seen.replace(tzinfo=UTC) if d.last_seen else ts, ts)
+    d.token_last_used = now
     session.commit()
     return {"stored": stored, "duplicates": dup}
+
+
+@router.post("/ingest", response_model=IngestOut, tags=["ingest"])
+def ingest(
+    body: IngestIn,
+    x_device_token: str = Header(..., description="The device's token"),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """For real devices: store readings authenticated by the device token (no user login)."""
+    d = session.get(Device, body.device_id)
+    if d is None or not d.token_hash or not hmac.compare_digest(hash_token(x_device_token), d.token_hash):
+        raise _refuse(session, body.device_id, 401, "wrong token", "Unknown device or wrong token")
+    if d.disabled:
+        raise _refuse(session, d.id, 403, "disabled", "This device is disabled; enable it on the Security page")
+    d = _usable(d)
+    if d.signed_only:
+        raise _refuse(
+            session, d.id, 401, "unsigned", "This device must sign its readings: send them to /api/ingest/signed"
+        )
+    return _store(session, d, body.readings)
+
+
+@router.post("/ingest/signed", response_model=IngestOut, tags=["ingest"])
+async def ingest_signed(
+    request: Request,
+    x_device_id: str = Header(..., description="The device's id"),
+    x_timestamp: str = Header(..., description="Unix time in seconds when the request was signed"),
+    x_nonce: str = Header(..., min_length=16, max_length=64, description="A random value used once"),
+    x_signature: str = Header(..., description="hex HMAC-SHA256 of 'timestamp\\nnonce\\n' + body"),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """For real devices: readings signed with HMAC-SHA256. The token itself never travels, a changed body or
+    header fails the check, and a repeated or stale request is refused (replay protection)."""
+    raw = await request.body()
+    d = session.get(Device, x_device_id)
+    if d is None or not d.token_hash:
+        raise _refuse(session, x_device_id, 401, "unknown device", "Unknown device or wrong signature")
+    if not set(x_nonce) <= _NONCE_OK:
+        raise HTTPException(422, "The nonce may contain only letters, digits, '-' and '_'")
+    try:
+        ts = int(x_timestamp)
+    except ValueError:
+        raise HTTPException(422, "X-Timestamp must be Unix time in whole seconds") from None
+    now = datetime.now(UTC)
+    if abs(now.timestamp() - ts) > SIGNATURE_WINDOW_S:
+        raise _refuse(
+            session,
+            d.id,
+            401,
+            "stale time",
+            f"The request time is more than {SIGNATURE_WINDOW_S} s from the server's clock",
+        )
+    if not hmac.compare_digest(signature(d.token_hash, x_timestamp, x_nonce, raw), x_signature.lower()):
+        raise _refuse(session, d.id, 401, "wrong signature", "Unknown device or wrong signature")
+    if d.disabled:
+        raise _refuse(session, d.id, 403, "disabled", "This device is disabled; enable it on the Security page")
+    d = _usable(d)
+    session.query(DeviceNonce).filter(
+        DeviceNonce.device_id == d.id, DeviceNonce.at < now - timedelta(seconds=2 * SIGNATURE_WINDOW_S)
+    ).delete()
+    if session.scalar(select(DeviceNonce.id).where(DeviceNonce.device_id == d.id, DeviceNonce.nonce == x_nonce)):
+        raise _refuse(session, d.id, 409, "replay", "This request was already received (replayed nonce)")
+    try:
+        body = IngestIn.model_validate_json(raw)
+    except ValueError as exc:
+        raise HTTPException(422, f"Invalid body: {exc}") from None
+    if body.device_id != d.id:
+        raise HTTPException(422, "The body's device_id differs from X-Device-Id")
+    session.add(DeviceNonce(device_id=d.id, nonce=x_nonce, at=now))
+    return _store(session, d, body.readings)
 
 
 # --- digital twin -----------------------------------------------------------------------------------

@@ -3657,6 +3657,87 @@
         }
       }
     },
+    "/api/ingest/signed": {
+      "post": {
+        "tags": [
+          "devices",
+          "ingest"
+        ],
+        "summary": "Ingest Signed",
+        "description": "For real devices: readings signed with HMAC-SHA256. The token itself never travels, a changed body or\nheader fails the check, and a repeated or stale request is refused (replay protection).",
+        "operationId": "ingest_signed_api_ingest_signed_post",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The device's id",
+              "title": "X-Device-Id"
+            },
+            "description": "The device's id"
+          },
+          {
+            "name": "x-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Unix time in seconds when the request was signed",
+              "title": "X-Timestamp"
+            },
+            "description": "Unix time in seconds when the request was signed"
+          },
+          {
+            "name": "x-nonce",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 64,
+              "description": "A random value used once",
+              "title": "X-Nonce"
+            },
+            "description": "A random value used once"
+          },
+          {
+            "name": "x-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "hex HMAC-SHA256 of 'timestamp\\nnonce\\n' + body",
+              "title": "X-Signature"
+            },
+            "description": "hex HMAC-SHA256 of 'timestamp\\nnonce\\n' + body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/twin": {
       "get": {
         "tags": [
@@ -5028,6 +5109,152 @@
         }
       }
     },
+    "/api/security/overview": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_security_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/security/access": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Access",
+        "operationId": "access_api_security_access_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/security/audit": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Audit Rows",
+        "operationId": "audit_rows_api_security_audit_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Show actions starting with this, for example 'device.'",
+              "default": "",
+              "title": "Action"
+            },
+            "description": "Show actions starting with this, for example 'device.'"
+          },
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Actor Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3650,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ml/models": {
       "get": {
         "tags": [
@@ -5835,6 +6062,66 @@
   },
   "components": {
     "schemas": {
+      "AccessOut": {
+        "properties": {
+          "permissions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Permissions"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRole"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "local_mode": {
+            "type": "boolean",
+            "title": "Local Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permissions",
+          "roles",
+          "local_mode"
+        ],
+        "title": "AccessOut"
+      },
+      "AccessRole": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "permissions",
+          "users"
+        ],
+        "title": "AccessRole"
+      },
       "AgroPresets": {
         "properties": {
           "crops": {
@@ -5944,6 +6231,94 @@
           "details"
         ],
         "title": "AuditEntry"
+      },
+      "AuditOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "actions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total",
+          "actions"
+        ],
+        "title": "AuditOut"
+      },
+      "AuditRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "entity_type",
+          "entity_id",
+          "details"
+        ],
+        "title": "AuditRow"
       },
       "BalanceDayOut": {
         "properties": {
@@ -6359,6 +6734,50 @@
           "file"
         ],
         "title": "Body_upload_scene_api_satellite_scenes_post"
+      },
+      "Check": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "problem",
+              "info"
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "fix": {
+            "type": "string",
+            "title": "Fix",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "area",
+          "status",
+          "title",
+          "detail"
+        ],
+        "title": "Check"
       },
       "CropOut": {
         "properties": {
@@ -6924,6 +7343,40 @@
             "title": "Token",
             "description": "Only returned when created or reset; store it on the device"
           },
+          "token_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Created At"
+          },
+          "token_last_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Last Used"
+          },
+          "disabled": {
+            "type": "boolean",
+            "title": "Disabled",
+            "default": false
+          },
+          "signed_only": {
+            "type": "boolean",
+            "title": "Signed Only",
+            "default": false
+          },
           "note": {
             "anyOf": [
               {
@@ -7030,6 +7483,30 @@
                 "type": "null"
               }
             ]
+          },
+          "disabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled",
+            "description": "Refuse every reading from this device"
+          },
+          "signed_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Only",
+            "description": "Accept only signed readings (/api/ingest/signed)"
           }
         },
         "type": "object",
@@ -9644,6 +10121,42 @@
           "created_at"
         ],
         "title": "MlModelOut"
+      },
+      "Overview": {
+        "properties": {
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "served": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Served"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked_at",
+          "served",
+          "counts",
+          "checks"
+        ],
+        "title": "Overview"
       },
       "ParamsIn": {
         "properties": {

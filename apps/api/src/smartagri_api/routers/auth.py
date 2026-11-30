@@ -10,7 +10,7 @@ from smartagri_api.db import get_session
 from smartagri_api.deps import audit, get_current_user, require
 from smartagri_api.models import Role, User
 from smartagri_api.schemas import TokenOut, UserCreate, UserOut
-from smartagri_api.security import create_access_token, hash_password, verify_password
+from smartagri_api.security import create_access_token, hash_password, needs_rehash, verify_password
 
 router = APIRouter(tags=["auth"])
 
@@ -35,7 +35,12 @@ def login(
 ) -> TokenOut:
     user = session.scalar(select(User).where(User.email == form.username))
     if user is None or not user.is_active or not verify_password(form.password, user.password_hash):
+        audit(session, None, "auth.login_failed", "user", user.id if user else None, email=form.username[:120])
+        session.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+    if needs_rehash(user.password_hash):  # upgrade an older, weaker hash now that the password is known
+        user.password_hash = hash_password(form.password)
+        audit(session, user, "auth.password_rehashed", "user", user.id)
     audit(session, user, "auth.login", "user", user.id)
     session.commit()
     return TokenOut(access_token=create_access_token(user.id, settings.secret_key, settings.access_token_minutes))

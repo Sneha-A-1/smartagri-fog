@@ -36,6 +36,7 @@ from smartagri_api.routers import (
     remote_sensing,
     reports,
     retrieval,
+    security,
     system,
 )
 from smartagri_api.routers import settings as settings_router
@@ -100,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         datasets,
         crop_health,
         remote_sensing,
+        security,
         ml,
         projects,
         reports,

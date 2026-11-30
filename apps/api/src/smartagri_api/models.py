@@ -282,6 +282,21 @@ class Device(TimestampMixin, Base):
     config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     token_hash: Mapped[str] = mapped_column(String(64), default="")
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_last_used: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    signed_only: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # refuse plain-token ingest
+
+
+class DeviceNonce(Base):
+    """Nonces of signed readings seen within the replay window; a repeat is refused as a replay."""
+
+    __tablename__ = "device_nonces"
+    __table_args__ = (UniqueConstraint("device_id", "nonce", name="uq_device_nonce"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    nonce: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class Reading(Base):

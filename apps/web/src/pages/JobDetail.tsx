@@ -31,6 +31,7 @@ import { type SweepResult, SweepView } from "@/components/SweepResults";
 import { type MlResult, MlResultsView } from "@/components/MlResults";
 import { type FederatedResult, FederatedView } from "@/components/FederatedResults";
 import { type XaiResult, XaiGlobalView } from "@/components/XaiResults";
+import { type EdgeResult, EdgeView } from "@/components/EdgeResults";
 import { type RemoteSensingResult, RemoteSensingView } from "@/components/RemoteSensingResults";
 import { type TraceResult, TraceView } from "@/components/TraceResults";
 import {
@@ -175,6 +176,7 @@ export default function JobDetail() {
       {kind === "xai.global" && <XaiGlobalView result={result as XaiResult} />}
       {kind === "simulation.trace" && <TraceView result={result as TraceResult} />}
       {kind === "analysis.remote_sensing" && <RemoteSensingView result={result as RemoteSensingResult} />}
+      {kind === "analysis.edge_profile" && <EdgeView result={result as EdgeResult} />}
 
       <ParamsSection params={job.params} />
     </article>

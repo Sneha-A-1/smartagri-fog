@@ -148,7 +148,7 @@ export function ColumnPicker({ columns, rows, selected, onChange, disabled = [],
 }
 
 export function NumField({ label, value, onChange, hint, step, min, max }: {
-  label: string; value: number; onChange: (v: number) => void; hint?: string; step?: number; min?: number; max?: number;
+  label: string; value: number; onChange: (v: number) => void; hint?: string; step?: number | "any"; min?: number; max?: number;
 }) {
   return (
     <label className="block text-sm">
@@ -257,7 +257,7 @@ export function TabBar<T extends string>({ tabs, value, onChange }: { tabs: [T, 
   return (
     <div className="mb-8 flex gap-1 border-b border-line" role="tablist">
       {tabs.map(([k, label]) => (
-        <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
+        <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)}
           className={cn("-mb-px border-b-2 px-3 py-2 text-sm", value === k ? "border-accent text-ink" : "border-transparent text-ink-2 hover:text-ink")}>
           {label}
         </button>

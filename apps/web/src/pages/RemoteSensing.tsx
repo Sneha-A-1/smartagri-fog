@@ -176,7 +176,7 @@ export function RemoteSensingTab() {
         </div>
 
         {fid && (scenes ?? []).length > 0 && (
-          <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); go(); }}>
+          <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); go(); }}>
             <h2 className="font-semibold">Analyse</h2>
             <fieldset>
               <legend className="text-xs text-ink-3">Indices</legend>

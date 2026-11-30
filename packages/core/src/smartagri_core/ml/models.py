@@ -311,7 +311,9 @@ class MlpParams(_P):
 )
 class MlpC(Model):
     def estimator(self, seed: int) -> Any:
-        return MLPClassifier(tuple(self.p.hidden), alpha=self.p.alpha, max_iter=self.p.max_iter, random_state=seed)
+        return MLPClassifier(
+            hidden_layer_sizes=tuple(self.p.hidden), alpha=self.p.alpha, max_iter=self.p.max_iter, random_state=seed
+        )
 
 
 @_reg(
@@ -324,7 +326,9 @@ class MlpC(Model):
 )
 class MlpR(Model):
     def estimator(self, seed: int) -> Any:
-        return MLPRegressor(tuple(self.p.hidden), alpha=self.p.alpha, max_iter=self.p.max_iter, random_state=seed)
+        return MLPRegressor(
+            hidden_layer_sizes=tuple(self.p.hidden), alpha=self.p.alpha, max_iter=self.p.max_iter, random_state=seed
+        )
 
 
 DEFAULT_MODELS = {

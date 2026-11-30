@@ -946,3 +946,86 @@ def remote_sensing(r: dict[str, Any]) -> Report:
         figures,
         caveats=r.get("notes", []),
     )
+
+
+KIND_TITLES["analysis.edge_profile"] = "Edge AI profiling"
+
+
+@extractor("analysis.edge_profile")
+def edge_profile(r: dict[str, Any]) -> Report:
+    h, cal = r["host"], r["calibration"]
+    summary = [
+        f"Measured on {h['cpu']} ({h['logical_cpus']} logical CPUs, {h['ram_mb']} MB RAM, {h['system']}), "
+        f"Python {h['python']}, scikit-learn {h['scikit_learn']}. Calibration: {cal['sklearn_predict_ms']} ms for 200 "
+        f"single-row tree predictions, {cal['numpy_matmul_ms']} ms for 20 matrix products.",
+        f"{r['metric_label']} from {r['repeats']}×{r['folds']}-fold cross-validation on {r['n_rows']} rows "
+        f"({r['n_inputs']} inputs); compressed versions are scored on the same folds as the full model (corrected "
+        "resampled t-test, Holm-corrected within each model).",
+    ]
+    pl = r.get("pipeline")
+    if pl:
+        summary.append(
+            f"Leaf-measurement pipeline: {pl['per_photo']['median_ms']} ms per photo (median; p95 "
+            f"{pl['per_photo']['p95_ms']} ms) at {pl['image_size']} px, of which segmentation "
+            f"{pl['segmentation']['median_ms']} ms; peak {pl['peak_kb']} kB."
+        )
+    dev = r.get("device")
+    cols = [
+        Column("Model", kind="text"),
+        Column("Version", kind="text"),
+        Column(r["metric_label"], kind="ci"),
+        Column("Difference to full", decimals=4),
+        Column("Outcome", kind="text"),
+        Column("Size", "kB", decimals=1),
+        Column("Latency", "µs", decimals=0),
+        Column("p95", "µs", decimals=0),
+        Column("Throughput", "rows/s", decimals=0),
+    ]
+    if dev:
+        cols.append(Column("Fits device", kind="text"))
+    rows = []
+    for m in r["models"]:
+        for v in m["versions"]:
+            vf = v.get("vs_full") or {}
+            row = [
+                m["name"],
+                v["label"],
+                summary_to_ci(v["metric"]),
+                vf.get("mean_difference"),
+                vf.get("outcome", ""),
+                v["size_bytes"] / 1024,
+                v["latency"]["median_us"],
+                v["latency"]["p95_us"],
+                v["throughput"]["rows_per_s"],
+            ]
+            if dev:
+                fit = (v.get("device") or {}).get("fits")
+                row.append("–" if fit is None else ("yes" if fit else "no"))
+            rows.append(row)
+    tables = [Table("versions", "Accuracy, size and speed of each model and its compressed versions.", cols, rows)]
+    figures = [
+        Figure(
+            "size_accuracy",
+            f"{r['metric_label']} against size (kB) for every version.",
+            "scatter",
+            xlabel="Size (kB)",
+            ylabel=r["metric_label"],
+            series=[
+                Series(
+                    m["name"],
+                    [v["size_bytes"] / 1024 for v in m["versions"]],
+                    [v["metric"]["mean"] for v in m["versions"]],
+                )
+                for m in r["models"]
+            ],
+        )
+    ]
+    return Report(
+        r.get("title", KIND_TITLES["analysis.edge_profile"]),
+        f"{len(r['models'])} models on {h['cpu']}",
+        "",
+        summary,
+        tables,
+        figures,
+        caveats=r.get("notes", []),
+    )

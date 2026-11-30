@@ -10,10 +10,11 @@ import { useMlModels } from "@/api/hooks";
 import { OriginBadge } from "@/components/StatusBadge";
 import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/PageHeader";
+import { EdgeTab } from "@/pages/EdgeAI";
 import { RemoteSensingTab } from "@/pages/RemoteSensing";
 
 const PLUGIN = "analysis:federated";
-type Tab = "federated" | "xai" | "remote";
+type Tab = "federated" | "xai" | "remote" | "edge";
 
 const STRATEGIES: [string, string][] = [
   ["centralised", "Centralised (all raw data to the cloud; reference)"],
@@ -52,7 +53,7 @@ function FederatedTab() {
   return (
     <div className="grid gap-10 lg:grid-cols-[22rem_1fr]">
       <aside>
-        <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); go(); }}>
           <h2 className="font-semibold">Federated learning across farms</h2>
           <DatasetSelect value={datasetId} onChange={(id, d) => { setDatasetId(id); setDataset(d); setTarget(""); setFeatures([]); setFarmColumn(""); }} />
           {dataset && (
@@ -147,7 +148,7 @@ function XaiTab() {
   return (
     <div className="grid gap-10 lg:grid-cols-[22rem_1fr]">
       <aside>
-        <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
+        <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
           e.preventDefault();
           if (m) a.run({ ...m.params, model: m.model_key, rows: n.rows, background: n.background });
         }}>
@@ -183,14 +184,15 @@ function XaiTab() {
 export default function Advanced() {
   const [search, setSearch] = useSearchParams();
   const t = search.get("tab");
-  const tab: Tab = t === "xai" || t === "remote" ? t : "federated";
+  const tab: Tab = t === "xai" || t === "remote" || t === "edge" ? t : "federated";
   return (
     <div>
-      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform: federated learning across farms, explainable AI for saved models, and remote sensing of fields from Sentinel-2 images." />
-      <TabBar tabs={[["federated", "Federated learning"], ["xai", "Explainable AI"], ["remote", "Remote sensing"]]} value={tab} onChange={(k) => setSearch(k === "federated" ? {} : { tab: k })} />
+      <PageHeader title="Advanced modules" lead="Research modules beyond the core platform: federated learning across farms, explainable AI for saved models, remote sensing of fields from Sentinel-2 images, and Edge AI profiling of models." />
+      <TabBar tabs={[["federated", "Federated learning"], ["xai", "Explainable AI"], ["remote", "Remote sensing"], ["edge", "Edge AI"]]} value={tab} onChange={(k) => setSearch(k === "federated" ? {} : { tab: k })} />
       {tab === "federated" && <FederatedTab />}
       {tab === "xai" && <XaiTab />}
       {tab === "remote" && <RemoteSensingTab />}
+      {tab === "edge" && <EdgeTab />}
     </div>
   );
 }

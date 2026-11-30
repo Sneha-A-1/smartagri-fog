@@ -1004,6 +1004,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/signed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Signed
+         * @description For real devices: readings signed with HMAC-SHA256. The token itself never travels, a changed body or
+         *     header fails the check, and a repeated or stale request is refused (replay protection).
+         */
+        post: operations["ingest_signed_api_ingest_signed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/twin": {
         parameters: {
             query?: never;
@@ -1356,6 +1377,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/security/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_security_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/security/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Access */
+        get: operations["access_api_security_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/security/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Rows */
+        get: operations["audit_rows_api_security_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ml/models": {
         parameters: {
             query?: never;
@@ -1576,6 +1648,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessOut */
+        AccessOut: {
+            /** Permissions */
+            permissions: {
+                [key: string]: string;
+            };
+            /** Roles */
+            roles: components["schemas"]["AccessRole"][];
+            /** Local Mode */
+            local_mode: boolean;
+        };
+        /** AccessRole */
+        AccessRole: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Permissions */
+            permissions: string[];
+            /** Users */
+            users: number;
+        };
         /** AgroPresets */
         AgroPresets: {
             /** Crops */
@@ -1606,6 +1700,39 @@ export interface components {
             at: string;
             /** Actor Id */
             actor_id: string | null;
+            /** Action */
+            action: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /** AuditOut */
+        AuditOut: {
+            /** Rows */
+            rows: components["schemas"]["AuditRow"][];
+            /** Total */
+            total: number;
+            /** Actions */
+            actions: {
+                [key: string]: number;
+            };
+        };
+        /** AuditRow */
+        AuditRow: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string | null;
             /** Action */
             action: string;
             /** Entity Type */
@@ -1808,6 +1935,27 @@ export interface components {
             farm_id?: string | null;
             /** Project Id */
             project_id?: string | null;
+        };
+        /** Check */
+        Check: {
+            /** Id */
+            id: string;
+            /** Area */
+            area: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "problem" | "info";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Fix
+             * @default
+             */
+            fix: string;
         };
         /** CropOut */
         CropOut: {
@@ -2031,6 +2179,20 @@ export interface components {
              * @description Only returned when created or reset; store it on the device
              */
             token?: string | null;
+            /** Token Created At */
+            token_created_at?: string | null;
+            /** Token Last Used */
+            token_last_used?: string | null;
+            /**
+             * Disabled
+             * @default false
+             */
+            disabled: boolean;
+            /**
+             * Signed Only
+             * @default false
+             */
+            signed_only: boolean;
             /** Note */
             note?: string | null;
         };
@@ -2047,6 +2209,16 @@ export interface components {
             /** Interval Min */
             interval_min?: number | null;
             config?: components["schemas"]["DeviceConfig"] | null;
+            /**
+             * Disabled
+             * @description Refuse every reading from this device
+             */
+            disabled?: boolean | null;
+            /**
+             * Signed Only
+             * @description Accept only signed readings (/api/ingest/signed)
+             */
+            signed_only?: boolean | null;
         };
         /** DiagnoseOut */
         DiagnoseOut: {
@@ -2986,6 +3158,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Overview */
+        Overview: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Served */
+            served: {
+                [key: string]: unknown;
+            };
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Checks */
+            checks: components["schemas"]["Check"][];
         };
         /** ParamsIn */
         ParamsIn: {
@@ -6382,6 +6572,44 @@ export interface operations {
             };
         };
     };
+    ingest_signed_api_ingest_signed_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The device's id */
+                "x-device-id": string;
+                /** @description Unix time in seconds when the request was signed */
+                "x-timestamp": string;
+                /** @description A random value used once */
+                "x-nonce": string;
+                /** @description hex HMAC-SHA256 of 'timestamp\nnonce\n' + body */
+                "x-signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     digital_twin_api_twin_get: {
         parameters: {
             query?: {
@@ -7245,6 +7473,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["smartagri_api__routers__remote_sensing__PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_security_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    access_api_security_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+        };
+    };
+    audit_rows_api_security_audit_get: {
+        parameters: {
+            query?: {
+                /** @description Show actions starting with this, for example 'device.' */
+                action?: string;
+                entity_type?: string;
+                actor_id?: string;
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditOut"];
                 };
             };
             /** @description Validation Error */

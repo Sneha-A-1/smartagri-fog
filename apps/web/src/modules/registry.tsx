@@ -201,8 +201,9 @@ export const MODULES: ModuleManifest[] = [
     component: lazy(() => import("@/pages/Reports")),
   },
   {
-    id: "security", path: "/security", group: "platform", icon: ShieldCheck, status: "planned", phase: 7,
-    description: "Device identity, encryption settings, data access rules and security-aware scheduling.",
+    id: "security", path: "/security", group: "platform", icon: ShieldCheck, status: "implemented", phase: 7,
+    description: "Checks of the installation, device identities and signed readings, access rules, the audit log and HTTPS.",
+    component: lazy(() => import("@/pages/SecurityPage")),
   },
   {
     id: "settings", path: "/settings", group: "platform", icon: Settings, status: "implemented", phase: 0,

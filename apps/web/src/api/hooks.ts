@@ -479,7 +479,7 @@ export const useDevices = (farmId?: string) =>
   });
 
 function invalidateDevices(qc: ReturnType<typeof useQueryClient>) {
-  for (const key of ["devices", "readings", "twin", "water-balance"]) qc.invalidateQueries({ queryKey: [key] });
+  for (const key of ["devices", "readings", "twin", "water-balance", "security"]) qc.invalidateQueries({ queryKey: [key] });
 }
 
 export function useCreateDevice() {
@@ -509,8 +509,10 @@ export function useDeleteDevice() {
 }
 
 export function useResetDeviceToken() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.POST("/api/devices/{device_id}/token", { params: { path: { device_id: id } } })),
+    onSuccess: () => invalidateDevices(qc),
   });
 }
 
@@ -823,3 +825,17 @@ export function useDeleteScene() {
     onSuccess: () => invalidateScenes(qc),
   });
 }
+
+// --- security -----------------------------------------------------------------------------------------
+
+export const useSecurityOverview = () =>
+  useQuery({ queryKey: ["security", "overview"], queryFn: () => unwrap(api.GET("/api/security/overview")) });
+
+export const useSecurityAccess = () =>
+  useQuery({ queryKey: ["security", "access"], queryFn: () => unwrap(api.GET("/api/security/access")) });
+
+export const useSecurityAudit = (q: { action: string; days: number }) =>
+  useQuery({
+    queryKey: ["security", "audit", q],
+    queryFn: () => unwrap(api.GET("/api/security/audit", { params: { query: { action: q.action, days: q.days, limit: 300 } } })),
+  });

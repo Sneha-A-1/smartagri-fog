@@ -27,6 +27,12 @@ class Settings(BaseSettings):
 
     host: str = "127.0.0.1"
     port: int = 8000
+    ssl_certfile: Path | None = Field(None, description="TLS certificate (PEM): serve HTTPS when set with ssl_keyfile")
+    ssl_keyfile: Path | None = Field(None, description="TLS private key (PEM)")
+
+    @property
+    def tls_dir(self) -> Path:
+        return self.data_dir / "tls"
 
     @property
     def resolved_database_url(self) -> str:

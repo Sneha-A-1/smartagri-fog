@@ -1,0 +1,1352 @@
+{
+ "heat_wave": {
+  "data_origin": "synthetic",
+  "kind": "simulation.sweep",
+  "params": {
+   "stress": "heat_wave",
+   "farms": 4,
+   "gateways_per_farm": 2,
+   "edge_per_farm": 1,
+   "fog_nodes": 2,
+   "cloud_nodes": 1,
+   "duration_s": 1800.0,
+   "intensity": 100.0,
+   "window_s": 5.0,
+   "mtbf_edge_s": 0.0,
+   "mtbf_fog_s": 0.0,
+   "mttr_s": 300.0,
+   "wan_bandwidth_mbps": 50.0,
+   "wan_latency_ms": 100.0,
+   "target": "placement",
+   "parameter": "static_share",
+   "values": [
+    0.3,
+    0.45,
+    0.6
+   ],
+   "algorithms": [
+    "aura",
+    "aura_staticreserve"
+   ],
+   "reference": "aura",
+   "metrics": [
+    "urgent_deadline_success_rate",
+    "decision_value_pct",
+    "aoi_violation_rate",
+    "energy_dynamic_j",
+    "cost"
+   ],
+   "replications": 30,
+   "base_seed": 1
+  },
+  "parameter": "static_share",
+  "target": "placement",
+  "values": [
+   "0.3",
+   "0.45",
+   "0.6"
+  ],
+  "numeric_values": true,
+  "algorithms": [
+   "aura",
+   "aura_staticreserve"
+  ],
+  "names": {
+   "aura": "AURA (proposed)",
+   "aura_staticreserve": "AURA with static reservation"
+  },
+  "applies": {
+   "aura": true,
+   "aura_staticreserve": true
+  },
+  "metrics": [
+   "urgent_deadline_success_rate",
+   "decision_value_pct",
+   "aoi_violation_rate",
+   "energy_dynamic_j",
+   "cost"
+  ],
+  "metric_info": {
+   "urgent_deadline_success_rate": [
+    "Urgent deadlines met",
+    "%",
+    true
+   ],
+   "decision_value_pct": [
+    "Decision value delivered",
+    "%",
+    true
+   ],
+   "aoi_violation_rate": [
+    "Stale decisions (AoI violations)",
+    "%",
+    false
+   ],
+   "energy_dynamic_j": [
+    "Dynamic energy",
+    "J",
+    false
+   ],
+   "cost": [
+    "Cloud cost",
+    "$",
+    false
+   ]
+  },
+  "table": {
+   "0.3": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.94242333333332,
+      "std": 0.038666627179923946,
+      "ci_low": 99.9279849774566,
+      "ci_high": 99.95686168921004,
+      "half_width": 0.014438355876721144
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.94862333333332,
+      "std": 0.006894009560196609,
+      "ci_low": 99.94604906785666,
+      "ci_high": 99.95119759880997,
+      "half_width": 0.0025742654766464233
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0487933333333335,
+      "std": 0.03343273156997323,
+      "ci_low": 1.0363093461965192,
+      "ci_high": 1.0612773204701478,
+      "half_width": 0.012483987136814268
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 117937.71785577665,
+      "std": 1254.8577465285198,
+      "ci_low": 117469.14627246445,
+      "ci_high": 118406.28943908884,
+      "half_width": 468.57158331218955
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34611714151278505,
+      "std": 0.01249788826356682,
+      "ci_low": 0.34145035333865215,
+      "ci_high": 0.35078392968691796,
+      "half_width": 0.004666788174132883
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.88364000000001,
+      "std": 0.05597249078018478,
+      "ci_low": 99.86273952845306,
+      "ci_high": 99.90454047154697,
+      "half_width": 0.020900471546957164
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.90583333333332,
+      "std": 0.016999540223666437,
+      "ci_low": 99.89948560069173,
+      "ci_high": 99.9121810659749,
+      "half_width": 0.00634773264158321
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.1420566666666663,
+      "std": 0.05851273179068975,
+      "ci_low": 1.120207653537542,
+      "ci_high": 1.1639056797957905,
+      "half_width": 0.021849013129124316
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 118427.90573935544,
+      "std": 1234.6505522333973,
+      "ci_low": 117966.87964639971,
+      "ci_high": 118888.93183231117,
+      "half_width": 461.02609295572756
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34467936672531324,
+      "std": 0.012610018868117138,
+      "ci_low": 0.3399707082953229,
+      "ci_high": 0.3493880251553036,
+      "half_width": 0.004708658429990368
+     }
+    }
+   },
+   "0.45": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.94242333333332,
+      "std": 0.038666627179923946,
+      "ci_low": 99.9279849774566,
+      "ci_high": 99.95686168921004,
+      "half_width": 0.014438355876721144
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.94862333333332,
+      "std": 0.006894009560196609,
+      "ci_low": 99.94604906785666,
+      "ci_high": 99.95119759880997,
+      "half_width": 0.0025742654766464233
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0487933333333335,
+      "std": 0.03343273156997323,
+      "ci_low": 1.0363093461965192,
+      "ci_high": 1.0612773204701478,
+      "half_width": 0.012483987136814268
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 117937.71785577665,
+      "std": 1254.8577465285198,
+      "ci_low": 117469.14627246445,
+      "ci_high": 118406.28943908884,
+      "half_width": 468.57158331218955
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34611714151278505,
+      "std": 0.01249788826356682,
+      "ci_low": 0.34145035333865215,
+      "ci_high": 0.35078392968691796,
+      "half_width": 0.004666788174132883
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.91174,
+      "std": 0.04314056096065465,
+      "ci_low": 99.8956310497941,
+      "ci_high": 99.92784895020588,
+      "half_width": 0.016108950205895353
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.93193666666667,
+      "std": 0.013573465070607919,
+      "ci_low": 99.92686825151223,
+      "ci_high": 99.93700508182111,
+      "half_width": 0.005068415154436712
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0832100000000002,
+      "std": 0.04661062739555109,
+      "ci_low": 1.0658053056923562,
+      "ci_high": 1.1006146943076442,
+      "half_width": 0.01740469430764399
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 118252.79739728305,
+      "std": 1180.823207264971,
+      "ci_low": 117811.87076526393,
+      "ci_high": 118693.72402930218,
+      "half_width": 440.9266320191219
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34519126809444367,
+      "std": 0.01270184295006679,
+      "ci_low": 0.34044832198875113,
+      "ci_high": 0.3499342142001362,
+      "half_width": 0.004742946105692547
+     }
+    }
+   },
+   "0.6": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.94242333333332,
+      "std": 0.038666627179923946,
+      "ci_low": 99.9279849774566,
+      "ci_high": 99.95686168921004,
+      "half_width": 0.014438355876721144
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.94862333333332,
+      "std": 0.006894009560196609,
+      "ci_low": 99.94604906785666,
+      "ci_high": 99.95119759880997,
+      "half_width": 0.0025742654766464233
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0487933333333335,
+      "std": 0.03343273156997323,
+      "ci_low": 1.0363093461965192,
+      "ci_high": 1.0612773204701478,
+      "half_width": 0.012483987136814268
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 117937.71785577665,
+      "std": 1254.8577465285198,
+      "ci_low": 117469.14627246445,
+      "ci_high": 118406.28943908884,
+      "half_width": 468.57158331218955
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34611714151278505,
+      "std": 0.01249788826356682,
+      "ci_low": 0.34145035333865215,
+      "ci_high": 0.35078392968691796,
+      "half_width": 0.004666788174132883
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.93616666666667,
+      "std": 0.027260737629270115,
+      "ci_low": 99.92598733994335,
+      "ci_high": 99.94634599338998,
+      "half_width": 0.010179326723321917
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.94976333333331,
+      "std": 0.005299868790396177,
+      "ci_low": 99.94778432980296,
+      "ci_high": 99.95174233686366,
+      "half_width": 0.0019790035303466603
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0454533333333333,
+      "std": 0.0331020963325466,
+      "ci_low": 1.0330928074232026,
+      "ci_high": 1.057813859243464,
+      "half_width": 0.012360525910130694
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 117914.96715051842,
+      "std": 1179.6564579599656,
+      "ci_low": 117474.47618984985,
+      "ci_high": 118355.45811118699,
+      "half_width": 440.49096066857464
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.34615620305059164,
+      "std": 0.012831175554501901,
+      "ci_low": 0.3413649633567201,
+      "ci_high": 0.35094744274446316,
+      "half_width": 0.0047912396938715246
+     }
+    }
+   }
+  },
+  "tests": {
+   "0.3": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 4.4075772166252136e-05,
+       "p_holm": 4.4075772166252136e-05,
+       "a12": 0.8122222222222222,
+       "magnitude": "large",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 1.862645149230957e-09,
+       "p_holm": 1.862645149230957e-09,
+       "a12": 0.9977777777777778,
+       "magnitude": "large",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 1.862645149230957e-09,
+       "p_holm": 1.862645149230957e-09,
+       "a12": 0.9244444444444444,
+       "magnitude": "large",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 2.60770320892334e-08,
+       "p_holm": 2.60770320892334e-08,
+       "a12": 0.6044444444444445,
+       "magnitude": "small",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 4.6566128730773926e-08,
+       "p_holm": 4.6566128730773926e-08,
+       "a12": 0.46,
+       "magnitude": "negligible",
+       "significant": true,
+       "outcome": "worse"
+      }
+     ]
+    }
+   },
+   "0.45": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.0022150526636236026,
+       "p_holm": 0.0022150526636236026,
+       "a12": 0.7005555555555556,
+       "magnitude": "medium",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 1.919722783767457e-06,
+       "p_holm": 1.919722783767457e-06,
+       "a12": 0.8766666666666667,
+       "magnitude": "large",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 1.732216233144114e-06,
+       "p_holm": 1.732216233144114e-06,
+       "a12": 0.6944444444444444,
+       "magnitude": "medium",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 1.1920928955078125e-06,
+       "p_holm": 1.1920928955078125e-06,
+       "a12": 0.5577777777777778,
+       "magnitude": "negligible",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 6.917864084243774e-06,
+       "p_holm": 6.917864084243774e-06,
+       "a12": 0.47333333333333333,
+       "magnitude": "negligible",
+       "significant": true,
+       "outcome": "worse"
+      }
+     ]
+    }
+   },
+   "0.6": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.22728288317784962,
+       "p_holm": 0.22728288317784962,
+       "a12": 0.5766666666666667,
+       "magnitude": "small",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.2772406362261136,
+       "p_holm": 0.2772406362261136,
+       "a12": 0.43555555555555553,
+       "magnitude": "small",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.031003993557321224,
+       "p_holm": 0.031003993557321224,
+       "a12": 0.4572222222222222,
+       "magnitude": "negligible",
+       "significant": true,
+       "outcome": "worse"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.10943205840885639,
+       "p_holm": 0.10943205840885639,
+       "a12": 0.4888888888888889,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.1459994912147522,
+       "p_holm": 0.1459994912147522,
+       "a12": 0.51,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    }
+   }
+  },
+  "runtime_s": {
+   "0.3": {
+    "aura": {
+     "n": 30,
+     "mean": 9.266591492733339,
+     "std": 0.4245699226577828,
+     "ci_low": 9.108054478130011,
+     "ci_high": 9.425128507336666,
+     "half_width": 0.15853701460332795
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 9.38869570896674,
+     "std": 0.44153541387379747,
+     "ci_low": 9.223823675830236,
+     "ci_high": 9.553567742103244,
+     "half_width": 0.16487203313650345
+    }
+   },
+   "0.45": {
+    "aura": {
+     "n": 30,
+     "mean": 8.950965953600068,
+     "std": 0.3064832212328907,
+     "ci_low": 8.836523237978316,
+     "ci_high": 9.06540866922182,
+     "half_width": 0.11444271562175176
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 8.935766492000038,
+     "std": 0.367164545519785,
+     "ci_low": 8.798664997502952,
+     "ci_high": 9.072867986497124,
+     "half_width": 0.13710149449708645
+    }
+   },
+   "0.6": {
+    "aura": {
+     "n": 30,
+     "mean": 8.811392431566553,
+     "std": 0.4417137415445889,
+     "ci_low": 8.646453809783422,
+     "ci_high": 8.976331053349684,
+     "half_width": 0.16493862178313076
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 8.768105165900034,
+     "std": 0.36205964583031,
+     "ci_low": 8.632909872274531,
+     "ci_high": 8.903300459525536,
+     "half_width": 0.13519529362550195
+    }
+   }
+  },
+  "tasks_per_run": {
+   "0.3": 72856,
+   "0.45": 72856,
+   "0.6": 72856
+  },
+  "provenance": {
+   "core_version": "0.1.0",
+   "python": "3.12.13"
+  },
+  "summary": {
+   "values": 3,
+   "algorithms": 2,
+   "replications": 30,
+   "runs": 180,
+   "reference": "aura"
+  }
+ },
+ "monsoon_burst": {
+  "data_origin": "synthetic",
+  "kind": "simulation.sweep",
+  "params": {
+   "stress": "monsoon_burst",
+   "farms": 4,
+   "gateways_per_farm": 2,
+   "edge_per_farm": 1,
+   "fog_nodes": 2,
+   "cloud_nodes": 1,
+   "duration_s": 1800.0,
+   "intensity": 100.0,
+   "window_s": 5.0,
+   "mtbf_edge_s": 0.0,
+   "mtbf_fog_s": 0.0,
+   "mttr_s": 300.0,
+   "wan_bandwidth_mbps": 50.0,
+   "wan_latency_ms": 100.0,
+   "target": "placement",
+   "parameter": "static_share",
+   "values": [
+    0.3,
+    0.45,
+    0.6
+   ],
+   "algorithms": [
+    "aura",
+    "aura_staticreserve"
+   ],
+   "reference": "aura",
+   "metrics": [
+    "urgent_deadline_success_rate",
+    "decision_value_pct",
+    "aoi_violation_rate",
+    "energy_dynamic_j",
+    "cost"
+   ],
+   "replications": 30,
+   "base_seed": 1
+  },
+  "parameter": "static_share",
+  "target": "placement",
+  "values": [
+   "0.3",
+   "0.45",
+   "0.6"
+  ],
+  "numeric_values": true,
+  "algorithms": [
+   "aura",
+   "aura_staticreserve"
+  ],
+  "names": {
+   "aura": "AURA (proposed)",
+   "aura_staticreserve": "AURA with static reservation"
+  },
+  "applies": {
+   "aura": true,
+   "aura_staticreserve": true
+  },
+  "metrics": [
+   "urgent_deadline_success_rate",
+   "decision_value_pct",
+   "aoi_violation_rate",
+   "energy_dynamic_j",
+   "cost"
+  ],
+  "metric_info": {
+   "urgent_deadline_success_rate": [
+    "Urgent deadlines met",
+    "%",
+    true
+   ],
+   "decision_value_pct": [
+    "Decision value delivered",
+    "%",
+    true
+   ],
+   "aoi_violation_rate": [
+    "Stale decisions (AoI violations)",
+    "%",
+    false
+   ],
+   "energy_dynamic_j": [
+    "Dynamic energy",
+    "J",
+    false
+   ],
+   "cost": [
+    "Cloud cost",
+    "$",
+    false
+   ]
+  },
+  "table": {
+   "0.3": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.85765999999997,
+      "std": 0.24384980906145926,
+      "ci_low": 99.76660498484912,
+      "ci_high": 99.94871501515081,
+      "half_width": 0.0910550151508398
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.87320000000001,
+      "std": 0.23810480885526047,
+      "ci_low": 99.78429020318184,
+      "ci_high": 99.96210979681818,
+      "half_width": 0.08890979681816863
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0997033333333335,
+      "std": 0.09705327539227009,
+      "ci_low": 1.063463044709386,
+      "ci_high": 1.135943621957281,
+      "half_width": 0.036240288623947535
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110406.75579388022,
+      "std": 1443.0144837102287,
+      "ci_low": 109867.925330232,
+      "ci_high": 110945.58625752844,
+      "half_width": 538.8304636482205
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.33992198887576286,
+      "std": 0.01311326095919055,
+      "ci_low": 0.3350254167606907,
+      "ci_high": 0.344818560990835,
+      "half_width": 0.0048965721150721585
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.87983333333335,
+      "std": 0.15715759130804685,
+      "ci_low": 99.82114972430081,
+      "ci_high": 99.9385169423659,
+      "half_width": 0.058683609032546116
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.90321333333333,
+      "std": 0.11529639086773884,
+      "ci_low": 99.86016095343726,
+      "ci_high": 99.9462657132294,
+      "half_width": 0.04305237989607423
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.1144599999999998,
+      "std": 0.08733275484585105,
+      "ci_low": 1.0818494134005683,
+      "ci_high": 1.1470705865994313,
+      "half_width": 0.03261058659943147
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110536.32216417983,
+      "std": 1449.101407891196,
+      "ci_low": 109995.21880568845,
+      "ci_high": 111077.42552267121,
+      "half_width": 541.103358491375
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.3397668753182938,
+      "std": 0.013266815579094402,
+      "ci_low": 0.33481296496582197,
+      "ci_high": 0.34472078567076564,
+      "half_width": 0.0049539103524718145
+     }
+    }
+   },
+   "0.45": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.85765999999997,
+      "std": 0.24384980906145926,
+      "ci_low": 99.76660498484912,
+      "ci_high": 99.94871501515081,
+      "half_width": 0.0910550151508398
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.87320000000001,
+      "std": 0.23810480885526047,
+      "ci_low": 99.78429020318184,
+      "ci_high": 99.96210979681818,
+      "half_width": 0.08890979681816863
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0997033333333335,
+      "std": 0.09705327539227009,
+      "ci_low": 1.063463044709386,
+      "ci_high": 1.135943621957281,
+      "half_width": 0.036240288623947535
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110406.75579388022,
+      "std": 1443.0144837102287,
+      "ci_low": 109867.925330232,
+      "ci_high": 110945.58625752844,
+      "half_width": 538.8304636482205
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.33992198887576286,
+      "std": 0.01311326095919055,
+      "ci_low": 0.3350254167606907,
+      "ci_high": 0.344818560990835,
+      "half_width": 0.0048965721150721585
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.87305666666666,
+      "std": 0.15392915227318132,
+      "ci_low": 99.81557857658188,
+      "ci_high": 99.93053475675143,
+      "half_width": 0.05747809008477792
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.89091,
+      "std": 0.15204137220529385,
+      "ci_low": 99.83413681857742,
+      "ci_high": 99.94768318142259,
+      "half_width": 0.056773181422579116
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.09958,
+      "std": 0.07621223270442287,
+      "ci_low": 1.0711218846121322,
+      "ci_high": 1.1280381153878678,
+      "half_width": 0.028458115387867862
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110586.8049791745,
+      "std": 1353.6249122344198,
+      "ci_low": 110081.35313007752,
+      "ci_high": 111092.25682827148,
+      "half_width": 505.45184909697673
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.33950101081551676,
+      "std": 0.013601664344350376,
+      "ci_low": 0.33442206587921247,
+      "ci_high": 0.34457995575182104,
+      "half_width": 0.005078944936304268
+     }
+    }
+   },
+   "0.6": {
+    "aura": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.85765999999997,
+      "std": 0.24384980906145926,
+      "ci_low": 99.76660498484912,
+      "ci_high": 99.94871501515081,
+      "half_width": 0.0910550151508398
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.87320000000001,
+      "std": 0.23810480885526047,
+      "ci_low": 99.78429020318184,
+      "ci_high": 99.96210979681818,
+      "half_width": 0.08890979681816863
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0997033333333335,
+      "std": 0.09705327539227009,
+      "ci_low": 1.063463044709386,
+      "ci_high": 1.135943621957281,
+      "half_width": 0.036240288623947535
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110406.75579388022,
+      "std": 1443.0144837102287,
+      "ci_low": 109867.925330232,
+      "ci_high": 110945.58625752844,
+      "half_width": 538.8304636482205
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.33992198887576286,
+      "std": 0.01311326095919055,
+      "ci_low": 0.3350254167606907,
+      "ci_high": 0.344818560990835,
+      "half_width": 0.0048965721150721585
+     }
+    },
+    "aura_staticreserve": {
+     "urgent_deadline_success_rate": {
+      "n": 30,
+      "mean": 99.88966666666666,
+      "std": 0.23210310481414892,
+      "ci_low": 99.80299794296845,
+      "ci_high": 99.97633539036487,
+      "half_width": 0.08666872369821169
+     },
+     "decision_value_pct": {
+      "n": 30,
+      "mean": 99.89107333333335,
+      "std": 0.2324296110480628,
+      "ci_low": 99.8042826902037,
+      "ci_high": 99.977863976463,
+      "half_width": 0.0867906431296449
+     },
+     "aoi_violation_rate": {
+      "n": 30,
+      "mean": 1.0959933333333332,
+      "std": 0.08938264868002892,
+      "ci_low": 1.062617303796517,
+      "ci_high": 1.1293693628701493,
+      "half_width": 0.03337602953681607
+     },
+     "energy_dynamic_j": {
+      "n": 30,
+      "mean": 110392.61499075529,
+      "std": 1414.2164991689044,
+      "ci_low": 109864.53787126107,
+      "ci_high": 110920.69211024951,
+      "half_width": 528.0771194942251
+     },
+     "cost": {
+      "n": 30,
+      "mean": 0.3398863083385975,
+      "std": 0.013320648767246994,
+      "ci_low": 0.33491229634330827,
+      "ci_high": 0.34486032033388675,
+      "half_width": 0.004974011995289246
+     }
+    }
+   }
+  },
+  "tests": {
+   "0.3": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.8773995123004794,
+       "p_holm": 0.8773995123004794,
+       "a12": 0.5561111111111111,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.01850346013440962,
+       "p_holm": 0.01850346013440962,
+       "a12": 0.7488888888888889,
+       "magnitude": "large",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.0012243710959752702,
+       "p_holm": 0.0012243710959752702,
+       "a12": 0.6238888888888889,
+       "magnitude": "small",
+       "significant": true,
+       "outcome": "better"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.09194962680339813,
+       "p_holm": 0.09194962680339813,
+       "a12": 0.5277777777777778,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.7000329215079546,
+       "p_holm": 0.7000329215079546,
+       "a12": 0.49444444444444446,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    }
+   },
+   "0.45": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.5698575973510742,
+       "p_holm": 0.5698575973510742,
+       "a12": 0.5205555555555555,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.30858926573377876,
+       "p_holm": 0.30858926573377876,
+       "a12": 0.6316666666666667,
+       "magnitude": "small",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.7584750151483992,
+       "p_holm": 0.7584750151483992,
+       "a12": 0.555,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.05768792890012264,
+       "p_holm": 0.05768792890012264,
+       "a12": 0.5355555555555556,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.13473508320748806,
+       "p_holm": 0.13473508320748806,
+       "a12": 0.49444444444444446,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    }
+   },
+   "0.6": {
+    "urgent_deadline_success_rate": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.10956228416494716,
+       "p_holm": 0.10956228416494716,
+       "a12": 0.4066666666666667,
+       "magnitude": "small",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "decision_value_pct": {
+     "reference": "aura",
+     "higher_is_better": true,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.5520273508602977,
+       "p_holm": 0.5520273508602977,
+       "a12": 0.4777777777777778,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "aoi_violation_rate": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.8375804694120745,
+       "p_holm": 0.8375804694120745,
+       "a12": 0.5161111111111111,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "energy_dynamic_j": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.7456546742469072,
+       "p_holm": 0.7456546742469072,
+       "a12": 0.49777777777777776,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    },
+    "cost": {
+     "reference": "aura",
+     "higher_is_better": false,
+     "n": 30,
+     "rows": [
+      {
+       "other": "aura_staticreserve",
+       "p_value": 0.9032264724373817,
+       "p_holm": 0.9032264724373817,
+       "a12": 0.5033333333333333,
+       "magnitude": "negligible",
+       "significant": false,
+       "outcome": "no significant difference"
+      }
+     ]
+    }
+   }
+  },
+  "runtime_s": {
+   "0.3": {
+    "aura": {
+     "n": 30,
+     "mean": 8.993860108766542,
+     "std": 0.4335056220242006,
+     "ci_low": 8.83198644918357,
+     "ci_high": 9.155733768349515,
+     "half_width": 0.16187365958297384
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 8.897097770633506,
+     "std": 0.549226490176906,
+     "ci_low": 8.692013228731337,
+     "ci_high": 9.102182312535675,
+     "half_width": 0.20508454190216896
+    }
+   },
+   "0.45": {
+    "aura": {
+     "n": 30,
+     "mean": 8.845264430266495,
+     "std": 0.4262401559191241,
+     "ci_low": 8.686103740313564,
+     "ci_high": 9.004425120219425,
+     "half_width": 0.15916068995293028
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 8.980667797466776,
+     "std": 0.44540362973613745,
+     "ci_low": 8.81435134878897,
+     "ci_high": 9.146984246144582,
+     "half_width": 0.16631644867780623
+    }
+   },
+   "0.6": {
+    "aura": {
+     "n": 30,
+     "mean": 8.619518428766908,
+     "std": 0.3911395054822094,
+     "ci_low": 8.473464537091322,
+     "ci_high": 8.765572320442493,
+     "half_width": 0.14605389167558544
+    },
+    "aura_staticreserve": {
+     "n": 30,
+     "mean": 8.714450342466625,
+     "std": 0.47218935645667987,
+     "ci_low": 8.538131939053843,
+     "ci_high": 8.890768745879408,
+     "half_width": 0.17631840341278218
+    }
+   }
+  },
+  "tasks_per_run": {
+   "0.3": 68184,
+   "0.45": 68184,
+   "0.6": 68184
+  },
+  "provenance": {
+   "core_version": "0.1.0",
+   "python": "3.12.13"
+  },
+  "summary": {
+   "values": 3,
+   "algorithms": 2,
+   "replications": 30,
+   "runs": 180,
+   "reference": "aura"
+  }
+ }
+}

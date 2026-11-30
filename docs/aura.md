@@ -8,6 +8,9 @@ from the project document (tab "Proposed algorithm: AURA").
 Code: `packages/proposed/src/smartagri_proposed/aura.py` (algorithm) and `evaluation.py` (experiment).
 Results file: [data/aura-evaluation-phase4d.json](data/aura-evaluation-phase4d.json).
 
+> **Final results with 30 workloads per scenario, including the DQN and PPO baselines, are in
+> [aura-evaluation.md](aura-evaluation.md) (Phase 7g).** The tables below are the earlier 10-workload evaluation.
+
 ## What AURA does
 
 **Tier 1, urgent tasks (online, on arrival).** Critical and high-priority tasks are placed the moment they arrive.

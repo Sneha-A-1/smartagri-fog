@@ -202,7 +202,7 @@ export const MODULES: ModuleManifest[] = [
   },
   {
     id: "security", path: "/security", group: "platform", icon: ShieldCheck, status: "implemented", phase: 7,
-    description: "Checks of the installation, device identities and signed readings, access rules, the audit log and HTTPS.",
+    description: "Checks of the installation, device identities and signed readings, access rules, the audit log, HTTPS, and security-aware scheduling.",
     component: lazy(() => import("@/pages/SecurityPage")),
   },
   {

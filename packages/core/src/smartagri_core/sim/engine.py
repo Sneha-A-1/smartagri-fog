@@ -162,6 +162,9 @@ class Simulator:
         self._window_scheduled = False
         self.view = ClusterView(self)
         self.tracer: Any = None  # optional DecisionTracer (smartagri_core.sim.trace); never changes the results
+        # optional security model: extra delay for encrypting and decrypting a task's input and output on the way
+        # (sim/security.py); None leaves every result unchanged
+        self.security: Any = None
 
     # --- public -----------------------------------------------------------------------------------
 
@@ -293,6 +296,8 @@ class Simulator:
         if delay == float("inf"):
             rec.status, rec.reason = "failed", "node unreachable"
             return
+        if self.security is not None:
+            delay += self.security.input_delay(rec.task, node_id, replica=rec.replica_of is not None)
         self._account_transfer(rec.task.source, node_id, rec.task.input_bytes)
         rec.node, rec.dispatched_s, rec.tx_in_s = node_id, self.now + self._extra_delay(), delay
         self._commit(self.nodes[node_id], rec, +1)
@@ -348,6 +353,8 @@ class Simulator:
         rec.finish_s = self.now
         if rec.task.result_to_source:
             delay = self.router.transfer_time(node_id, rec.task.source, rec.task.output_bytes)
+            if self.security is not None:
+                delay += self.security.output_delay(rec.task, node_id)
             self._account_transfer(node_id, rec.task.source, rec.task.output_bytes)
             rec.tx_out_s = delay
             self._push(self.now + delay, DELIVER, (task_id,))

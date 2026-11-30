@@ -13,6 +13,7 @@ dependencies = [
     "reportlab>=4.2",
     "scikit-learn>=1.5",
     "rasterio>=1.4",
+    "cryptography>=43",
 ]
 
 [project.scripts]

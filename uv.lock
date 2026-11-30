@@ -1860,6 +1860,7 @@ name = "smartagri-core"
 version = "0.1.0"
 source = { editable = "packages/core" }
 dependencies = [
+    { name = "cryptography" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "openpyxl" },
@@ -1873,6 +1874,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=43" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "openpyxl", specifier = ">=3.1" },

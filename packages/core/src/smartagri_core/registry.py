@@ -44,6 +44,7 @@ class PluginKind(StrEnum):
     CLUSTERING = "clustering"
     ANOMALY_DETECTOR = "anomaly_detector"
     DEEP_MODEL = "deep_model"
+    FORECASTER = "forecaster"
     DATA_GENERATOR = "data_generator"
     DATA_SOURCE = "data_source"
     ANALYSIS = "analysis"

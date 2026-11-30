@@ -33,6 +33,7 @@ import { type FederatedResult, FederatedView } from "@/components/FederatedResul
 import { type XaiResult, XaiGlobalView } from "@/components/XaiResults";
 import { type EdgeResult, EdgeView } from "@/components/EdgeResults";
 import { type RemoteSensingResult, RemoteSensingView } from "@/components/RemoteSensingResults";
+import { type ForecastResult, ForecastResultsView } from "@/components/ForecastResults";
 import { type SecurityStudyResult, SecurityStudyView } from "@/components/SecurityStudyResults";
 import { type TraceResult, TraceView } from "@/components/TraceResults";
 import {
@@ -179,6 +180,7 @@ export default function JobDetail() {
       {kind === "analysis.remote_sensing" && <RemoteSensingView result={result as RemoteSensingResult} />}
       {kind === "analysis.edge_profile" && <EdgeView result={result as EdgeResult} />}
       {kind === "simulation.security" && <SecurityStudyView result={result as SecurityStudyResult} />}
+      {kind === "forecasting" && <ForecastResultsView result={result as ForecastResult} />}
 
       <ParamsSection params={job.params} />
     </article>

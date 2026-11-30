@@ -20,5 +20,6 @@ from smartagri_core.sim import (  # noqa: F401
     sweep,
     trace,
 )
+from smartagri_core.ts import lab as ts_lab  # noqa: F401
 from smartagri_core.vision import lab as vision_lab  # noqa: F401
 from smartagri_core.xai import explain  # noqa: F401

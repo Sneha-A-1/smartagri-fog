@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { fmt } from "@/components/SimulationResults";
 import { OriginBadge } from "@/components/StatusBadge";
 import { ContributionBars } from "@/components/XaiResults";
+import { ForecastPanel } from "@/pages/MlForecast";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 
@@ -345,15 +346,17 @@ function VersionsPanel() {
 
 export default function MlLab() {
   const [search, setSearch] = useSearchParams();
-  const tab = search.get("tab") === "versions" ? "versions" : "compare";
+  const t = search.get("tab");
+  const tab = t === "versions" || t === "forecast" ? t : "compare";
   return (
     <div>
       <PageHeader
         title="Machine learning lab"
-        lead="Compare classifiers and regressors on your registered datasets with seeded cross-validation and significance tests, save the best as a model version, and predict new rows with it."
+        lead="Compare classifiers and regressors on your registered datasets with seeded cross-validation and significance tests, save the best as a model version, and predict new rows with it. Compare forecasters, from persistence to LSTM and Transformer, on daily series."
       />
-      <TabBar tabs={[["compare", "Compare models"], ["versions", "Model versions"]]} value={tab} onChange={(t) => setSearch(t === "versions" ? { tab: t } : {})} />
-      {tab === "versions" ? <VersionsPanel /> : <ComparePanel />}
+      <TabBar tabs={[["compare", "Compare models"], ["versions", "Model versions"], ["forecast", "Forecasting"]]} value={tab}
+        onChange={(v) => setSearch(v === "compare" ? {} : { tab: v })} />
+      {tab === "versions" ? <VersionsPanel /> : tab === "forecast" ? <ForecastPanel /> : <ComparePanel />}
     </div>
   );
 }

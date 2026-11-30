@@ -1,0 +1,104 @@
+{
+  "name": "NASA POWER daily agro-climate, six Indian farming districts, 2010-2024",
+  "source": "NASA Langley Research Center (LaRC) POWER Project, Daily API (community AG)",
+  "url": "https://power.larc.nasa.gov/",
+  "api_version": "v2.10.5",
+  "data_sources": [
+    "MERRA2",
+    "SYN1DEG",
+    "POWER"
+  ],
+  "attribution": "These data were obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA Earth Science/Applied Science Program.",
+  "nature": "Gridded reanalysis and satellite products (soil wetness and meteorology from MERRA-2, radiation from CERES/FLASHFlux), about 0.5° x 0.625°: modelled from assimilated observations, not field sensors.",
+  "period": [
+    "20100101",
+    "20241231"
+  ],
+  "downloaded": "2026-11-30",
+  "sites": [
+    {
+      "key": "ludhiana",
+      "name": "Ludhiana, Punjab",
+      "latitude": 30.9,
+      "longitude": 75.85,
+      "climate_and_crops": "semi-arid, irrigated wheat and rice"
+    },
+    {
+      "key": "hisar",
+      "name": "Hisar, Haryana",
+      "latitude": 29.15,
+      "longitude": 75.72,
+      "climate_and_crops": "arid to semi-arid, wheat, mustard, cotton"
+    },
+    {
+      "key": "nashik",
+      "name": "Nashik, Maharashtra",
+      "latitude": 20.0,
+      "longitude": 73.79,
+      "climate_and_crops": "tropical wet and dry, grapes and onion"
+    },
+    {
+      "key": "dharwad",
+      "name": "Dharwad, Karnataka",
+      "latitude": 15.46,
+      "longitude": 75.01,
+      "climate_and_crops": "tropical savanna, rain-fed crops"
+    },
+    {
+      "key": "coimbatore",
+      "name": "Coimbatore, Tamil Nadu",
+      "latitude": 11.02,
+      "longitude": 76.96,
+      "climate_and_crops": "semi-arid, two monsoons"
+    },
+    {
+      "key": "cuttack",
+      "name": "Cuttack, Odisha",
+      "latitude": 20.46,
+      "longitude": 85.88,
+      "climate_and_crops": "humid tropical, rice"
+    }
+  ],
+  "columns": {
+    "tmax_c": {
+      "code": "T2M_MAX",
+      "label": "Maximum air temperature at 2 m",
+      "unit": "°C"
+    },
+    "tmin_c": {
+      "code": "T2M_MIN",
+      "label": "Minimum air temperature at 2 m",
+      "unit": "°C"
+    },
+    "rain_mm": {
+      "code": "PRECTOTCORR",
+      "label": "Precipitation (bias-corrected)",
+      "unit": "mm/day"
+    },
+    "rh_pct": {
+      "code": "RH2M",
+      "label": "Relative humidity at 2 m",
+      "unit": "%"
+    },
+    "wind_2m_ms": {
+      "code": "WS2M",
+      "label": "Wind speed at 2 m",
+      "unit": "m/s"
+    },
+    "solar_mj_m2": {
+      "code": "ALLSKY_SFC_SW_DWN",
+      "label": "All-sky surface shortwave radiation",
+      "unit": "MJ/m²/day"
+    },
+    "soil_wetness_top": {
+      "code": "GWETTOP",
+      "label": "Surface soil wetness, 0-5 cm (0 = dry, 1 = saturated)",
+      "unit": "fraction"
+    },
+    "soil_wetness_root": {
+      "code": "GWETROOT",
+      "label": "Root-zone soil wetness, 0-100 cm (0 = dry, 1 = saturated)",
+      "unit": "fraction"
+    }
+  }
+}

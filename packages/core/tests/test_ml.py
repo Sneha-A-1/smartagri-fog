@@ -161,7 +161,7 @@ def test_ml_lab_regression_and_rare_classes(blobs: dict, tmp_path: Path) -> None
 
 def test_ml_lab_validation(blobs: dict) -> None:
     with pytest.raises(ValidationError, match="Unknown or unavailable model"):
-        MlLabParams(source=blobs, target="group", models=["xgboost"])
+        MlLabParams(source=blobs, target="group", models=["no_such_model"])
     with pytest.raises(ValidationError, match="reference model"):
         MlLabParams(source=blobs, target="group", models=["knn"], reference="svm")
     with pytest.raises(ValueError, match="(?i)not available as a regressor"):

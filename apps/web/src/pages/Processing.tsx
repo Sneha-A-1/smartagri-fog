@@ -28,6 +28,7 @@ const DETECTORS: [string, string][] = [
   ["isolation_forest", "Isolation forest"],
   ["lof", "Local outlier factor"],
   ["one_class_svm", "One-class SVM"],
+  ["autoencoder", "Autoencoder (neural network)"],
 ];
 
 /** Dataset, input columns and one optional "role" column (colour, known groups or known anomalies). */

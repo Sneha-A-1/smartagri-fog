@@ -195,8 +195,8 @@ class BoostParams(_P):
 
 
 _HGB = (
-    "Gradient boosting with histogram-binned features (scikit-learn's LightGBM-style implementation; "
-    "the XGBoost and LightGBM libraries themselves are not installed)."
+    "Gradient boosting with histogram-binned features (scikit-learn's LightGBM-style implementation). "
+    "The XGBoost and LightGBM libraries are available as separate models."
 )
 
 

@@ -38,8 +38,9 @@ For each chosen model (table dataset) or crop-health classifier (leaf photos):
 | Logistic regression, ridge | weights only, as float64 / float32 / float16 / int8 |
 | Neural network (MLP) | weights only, as float64 / float32 / float16 / int8 |
 | Random forest | the first 50%, 25% and 10% of the trees |
+| XGBoost, LightGBM (Phase 7f) | the first 50%, 25% and 10% of the boosting rounds; the cut booster is stored and measured on its own |
 | k-nearest neighbours | a seeded, class-stratified 50% or 25% of the stored training points |
-| Decision tree, gradient boosting, naive Bayes, SVM | none (only the full model is profiled) |
+| Decision tree, histogram gradient boosting, naive Bayes, SVM | none (only the full model is profiled) |
 
 int8 is symmetric, with one scale per output unit; biases stay float32. The **float64 weights-only** version is
 the honest baseline for quantisation. The full pickled MLP also holds training-only state (optimiser moments,
@@ -114,6 +115,27 @@ logistic regression and MLP versions match their full models (differences within
 Holm-corrected test does not count it as significant. Halving the stored points of k-nearest neighbours halves its
 size with no measurable loss. Here preprocessing (with one-hot encoding of the soil type) takes about 1.1 ms of
 every prediction.
+
+### Boosted trees on the synthetic table (Phase 7f; 1,200 rows, 2×5 folds)
+
+Macro F1 for `crop`, single-row time per prediction (median) and stored size, measured on the development machine
+(result in `docs/data/edge-profile-boosting.json`):
+
+| Model | Version | Macro F1 | Size | Time per prediction |
+|---|---|---|---|---|
+| Random forest | full, 200 trees | 0.848 ± 0.031 | 10.6 MB | 8.3 ms |
+| Random forest | 50 trees | 0.842 ± 0.033 | 2.6 MB | 3.0 ms |
+| Histogram gradient boosting | full | 0.827 ± 0.036 | 2.6 MB | 10.1 ms |
+| XGBoost | full, 200 rounds | 0.829 ± 0.035 | 1.8 MB | 1.8 ms |
+| XGBoost | 50 rounds | 0.822 ± 0.037 | 664 kB | 1.6 ms |
+| XGBoost | 20 rounds | 0.809 ± 0.045 | 306 kB | 1.4 ms |
+| LightGBM | full, 200 rounds | 0.833 ± 0.039 | 3.0 MB | 1.3 ms |
+| LightGBM | 50 rounds | 0.828 ± 0.038 | 1.0 MB | 1.1 ms |
+| LightGBM | 20 rounds | 0.822 ± 0.032 | 404 kB | 1.1 ms |
+
+The XGBoost and LightGBM boosters answer a single row 6–8 times faster than scikit-learn's histogram boosting and
+5–6 times faster than the full forest. A quarter of the rounds keeps F1 within 0.01 at a third of
+the size. All F1 differences in this table are within the confidence intervals.
 
 ## Run it
 

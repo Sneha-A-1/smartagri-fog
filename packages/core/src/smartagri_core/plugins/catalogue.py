@@ -15,16 +15,11 @@ _OPTIMIZERS = [
     ("ppo", "Proximal Policy Optimization", 4, "Policy-gradient learned scheduling policy (Stable-Baselines3)."),
 ]
 
-# Implemented in smartagri_core.ml: decision tree, random forest, SVM, k-NN, naive Bayes (and more), every clustering
-# algorithm, and Isolation Forest / LOF / One-Class SVM. These still need their libraries or deep learning:
-_CLASSIFIERS = [
-    ("xgboost", "XGBoost"),
-    ("lightgbm", "LightGBM"),
-]
+# Implemented in smartagri_core.ml: decision tree, random forest, SVM, k-NN, naive Bayes, XGBoost, LightGBM (and
+# more), every clustering algorithm, and Isolation Forest / LOF / One-Class SVM.
+_CLASSIFIERS: list[tuple[str, str]] = []
 
-_ANOMALY = [
-    ("autoencoder_anomaly", "Autoencoder", 6),
-]
+_ANOMALY: list[tuple[str, str, int]] = []  # the autoencoder is implemented in smartagri_core.ml.unsupervised
 
 _DEEP = [
     ("cnn", "CNN", "Image classification, e.g. leaf disease"),

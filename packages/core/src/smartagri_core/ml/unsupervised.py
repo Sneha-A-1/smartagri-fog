@@ -287,3 +287,80 @@ class Ocsvm(Algorithm):
         m = OneClassSVM(nu=contamination or self.p.nu, gamma="scale").fit(fit_rows)
         scores = -m.decision_function(X)
         return scores, (_top_share(scores, contamination) if contamination else m.predict(X) == -1)
+
+
+class AutoencoderParams(_P):
+    hidden: list[int] = Field(
+        default_factory=list,
+        max_length=5,
+        description=(
+            "Neurons per layer; the smallest is the bottleneck and should be narrower than the number of columns. "
+            "Empty: 2×columns, columns÷2, 2×columns (at least 8, 2, 8)."
+        ),
+    )
+    activation: Literal["tanh", "relu"] = Field(
+        "tanh", description="tanh was the more stable over seeds on the sample data; relu can leave dead units."
+    )
+    alpha: float = Field(1e-4, ge=0, description="L2 penalty.")
+    max_iter: int = Field(400, ge=50, le=5000, description="Training epochs (Adam, early stopping off).")
+    max_fit_rows: int = Field(20000, ge=100, le=200000, description="Train on at most this many seeded rows.")
+    threshold: float = Field(
+        3.5,
+        gt=0,
+        description="Robust z-score of the log reconstruction error above which a row is flagged (no share set).",
+    )
+
+
+@_reg(
+    AD,
+    "autoencoder",
+    "Autoencoder",
+    "A small neural network learns to compress and rebuild the rows; rows it rebuilds badly are anomalous. Seeded.",
+    AutoencoderParams,
+    layers=_AD_LAYERS,
+    description=(
+        "A dense autoencoder (scikit-learn multilayer perceptron trained to reproduce its standardised input through "
+        "a narrow bottleneck, Adam, CPU). The anomaly score is each row's mean squared reconstruction error. It learns "
+        "from all rows, so it assumes anomalies are rare."
+    ),
+    references=[
+        SKLEARN,
+        "Hinton & Salakhutdinov, Reducing the dimensionality of data with neural networks, Science 313 (2006) 504-507.",
+        "Sakurada & Yairi, Anomaly detection using autoencoders with nonlinear dimensionality reduction, MLSDA 2014.",
+    ],
+    tags=["deep"],
+)
+class Autoencoder(Algorithm):
+    def detect(self, X: np.ndarray, seed: int, contamination: float | None) -> tuple[np.ndarray, np.ndarray]:
+        import warnings
+
+        from sklearn.exceptions import ConvergenceWarning
+        from sklearn.neural_network import MLPRegressor
+
+        n = X.shape[0]
+        mu = X.mean(axis=0)
+        sd = np.where(X.std(axis=0) > 0, X.std(axis=0), 1.0)
+        Z = (X - mu) / sd
+        fit_rows = Z
+        if n > self.p.max_fit_rows:
+            fit_rows = Z[np.sort(np.random.default_rng(seed).choice(n, self.p.max_fit_rows, replace=False))]
+        d = X.shape[1]
+        wide, narrow = max(8, 2 * d), max(2, d // 2)
+        net = MLPRegressor(
+            hidden_layer_sizes=tuple(self.p.hidden or [wide, narrow, wide]),
+            activation=self.p.activation,
+            alpha=self.p.alpha,
+            max_iter=self.p.max_iter,
+            random_state=seed,
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ConvergenceWarning)
+            net.fit(fit_rows, fit_rows)
+        scores = ((net.predict(Z).reshape(Z.shape) - Z) ** 2).mean(axis=1)
+        if contamination:
+            return scores, _top_share(scores, contamination)
+        # errors are skewed (squares), so the robust z-score is taken on their logarithm
+        logs = np.log(scores + 1e-12)
+        med = np.median(logs)
+        mad = np.median(np.abs(logs - med)) / 0.6745
+        return scores, (logs - med) / (mad if mad > 0 else 1.0) > self.p.threshold

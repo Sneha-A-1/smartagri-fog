@@ -72,6 +72,7 @@ Anomaly detection uses number columns only.
   - *Isolation forest* (seeded).
   - *Local outlier factor*.
   - *One-class SVM*, fitted on at most 5000 seeded rows because it is slow.
+  - *Autoencoder* (Phase 7f): a small neural network (scikit-learn MLP, tanh, Adam, CPU) learns to rebuild the standardised rows through a narrow middle layer (by default 2×columns, columns÷2, 2×columns neurons, at least 8, 2, 8). The score is each row's mean squared rebuilding error. Seeded; trained on at most 20 000 seeded rows. Its own rule (share set to 0) flags rows whose log error has a robust z-score above 3.5. It learns from all rows, so it assumes anomalies are rare.
 - **Same share flagged.** By default every detector flags the same share of rows (5%), so their numbers of flagged rows are comparable. Set the share to 0 to let each detector use its own rule.
 - **Known anomalies (optional).** With a column that marks known anomalies (`1/0`, `true/false`, `yes/no`, `fault/normal`, `anomaly/normal`), each detector gets:
   - ROC AUC and PR AUC of its scores;
@@ -112,9 +113,11 @@ PC1 is a "wet" axis: rainfall, humidity, soil moisture and nitrogen all load on 
 | Isolation forest | 0.964 ± 0.003 | 0.725 ± 0.012 | 0.627 ± 0.021 | 0.810 ± 0.018 |
 | One-class SVM | 0.948 ± 0.005 | 0.539 ± 0.018 | 0.511 ± 0.027 | 0.568 ± 0.017 |
 | Robust z-score (baseline) | 0.939 ± 0.005 | 0.720 ± 0.014 | 0.607 ± 0.018 | 0.932 ± 0.011 |
+| Autoencoder (Phase 7f) | 0.937 ± 0.010 | 0.732 ± 0.023 | 0.617 ± 0.029 | 0.807 ± 0.030 |
 
 - **Best at finding faults:** LOF ranks best on ROC AUC and F1 (Friedman p < 0.001).
 - **Most stable:** the simple robust z-score is the most stable detector, and it beats the one-class SVM on PR AUC and F1.
+- **Autoencoder:** about as good as the robust z-score here (no significant difference in ROC AUC), and worse than LOF and Isolation Forest (Holm-corrected Wilcoxon p = 0.02 each). The injected faults are single-column spikes and stuck values, which per-column and neighbourhood methods catch directly; an autoencoder is suited to faults that break the relations between columns. The other detectors' rows are unchanged from the earlier run (same seeds); the five-detector result is in `docs/data/anomaly-autoencoder.json`.
 
 ## References
 
@@ -125,5 +128,7 @@ PC1 is a "wet" axis: rainfall, humidity, soil moisture and nitrogen all load on 
 - Liu, F. T., Ting, K. M. & Zhou, Z.-H. (2008). Isolation forest. *ICDM 2008*.
 - Breunig, M. M. et al. (2000). LOF: identifying density-based local outliers. *SIGMOD 2000*.
 - Schölkopf, B. et al. (2001). Estimating the support of a high-dimensional distribution. *Neural Computation* 13, 1443–1471.
+- Hinton, G. E. & Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. *Science* 313, 504–507.
+- Sakurada, M. & Yairi, T. (2014). Anomaly detection using autoencoders with nonlinear dimensionality reduction. *MLSDA 2014*.
 - Iglewicz, B. & Hoaglin, D. (1993). *How to Detect and Handle Outliers*. ASQC.
 - Chandola, V., Banerjee, A. & Kumar, V. (2009). Anomaly detection: a survey. *ACM Comput. Surv.* 41.

@@ -4,7 +4,7 @@ from smartagri_core import experiment  # noqa: F401
 from smartagri_core.agro import plugins as agro_plugins  # noqa: F401
 from smartagri_core.edge import profile as edge_profile  # noqa: F401
 from smartagri_core.fl import federated, strategies  # noqa: F401
-from smartagri_core.ml import lab, models, processing, unsupervised  # noqa: F401
+from smartagri_core.ml import boosting, lab, models, processing, unsupervised  # noqa: F401
 from smartagri_core.plugins import catalogue, demo_soil_moisture  # noqa: F401
 from smartagri_core.retrieval import plugins as retrieval_plugins  # noqa: F401
 from smartagri_core.rs import analysis as rs_analysis  # noqa: F401

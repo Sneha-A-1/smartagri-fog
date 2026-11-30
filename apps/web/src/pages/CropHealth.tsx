@@ -23,6 +23,8 @@ const MODELS: [string, string, boolean][] = [
   ["logistic_regression", "Logistic regression", true],
   ["random_forest", "Random forest", true],
   ["hist_gradient_boosting", "Gradient boosting (histogram)", true],
+  ["xgboost", "XGBoost", false],
+  ["lightgbm", "LightGBM", false],
   ["knn", "K-nearest neighbours", true],
   ["svm", "Support vector machine", true],
   ["naive_bayes", "Naive Bayes (Gaussian)", false],

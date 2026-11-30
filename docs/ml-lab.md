@@ -53,7 +53,6 @@ Fold scores from cross-validation are not independent, because the training sets
 - **No hyperparameter tuning.** Tuning on the same folds and then reporting those folds would bias the comparison toward the tuned model. Nested cross-validation is planned. Until then, the parameters in the settings (or `model_params`) are used as given and recorded in the result.
 - **Leakage through your choice of inputs.** Leave out columns that are only known after the outcome, for example yield when predicting the crop. The lab cannot detect this for you.
 - **Cross-validation estimates performance on rows like the training rows.** It says nothing about other farms, seasons or sensors unless the data covers them.
-- **XGBoost and LightGBM are not installed.** They stay *planned* in the catalogue. The lab offers scikit-learn's histogram gradient boosting, which uses a similar algorithm.
 - **Deep models** (CNN, LSTM and so on) are planned for later phases. The small MLP here is a fully connected network on tabular inputs.
 
 ## Models
@@ -65,6 +64,8 @@ Fold scores from cross-validation are not independent, because the training sets
 | Decision tree | Decision tree | Seeded |
 | Random forest | Random forest | 200 trees by default, seeded, one CPU core |
 | Gradient boosting (histogram) | Gradient boosting (histogram) | Seeded |
+| XGBoost | XGBoost | Phase 7f. XGBoost library, histogram method, seeded, one thread. Off by default |
+| LightGBM | LightGBM | Phase 7f. LightGBM library in its deterministic mode, seeded, one thread. Off by default |
 | K-nearest neighbours | K-nearest neighbours | Needs scaling |
 | Naive Bayes (Gaussian) | | Simple, fast reference |
 | Support vector machine | Support vector regression | Slow above about 10 000 rows; class probabilities by Platt scaling on 5 internal folds |
@@ -128,9 +129,63 @@ What this shows:
 
 These numbers describe the synthetic generator, not real crops.
 
+## XGBoost and LightGBM (Phase 7f)
+
+Both libraries are installed with the platform (`xgboost-cpu`, about 5 MB, which leaves out the NVIDIA GPU
+libraries, and `lightgbm`, about 1.5 MB). They are trained through their native interfaces so that:
+
+- class labels can be any text (encoded to numbers inside the model, decoded on prediction);
+- training uses one thread and the run's seed, so the same seed and data give exactly the same model (tested,
+  including with row and column subsampling switched on);
+- a trained model can be cut to its first boosting rounds for the edge profiler (see
+  [edge-ai.md](edge-ai.md)).
+
+Both are off by default in the form, so existing default comparisons are unchanged. Tick them, or list
+`"xgboost"` and `"lightgbm"` in `models`.
+
+### Results on the sample (synthetic data, 5 folds × 5 repeats, seed 1)
+
+Classification of `crop` from the same ten inputs as above (result in `docs/data/ml-lab-boosting-crop.json`, 93 s):
+
+| Model | Macro F1 | ROC AUC | Against SVM (corrected t-test, Holm) | Training per fold | Fitted size |
+| --- | --- | --- | --- | --- | --- |
+| Support vector machine (reference) | 0.854 ± 0.021 | 0.970 ± 0.005 | – | 0.11 s | 128 kB |
+| Random forest | 0.850 ± 0.024 | 0.978 ± 0.005 | no significant difference (p = 0.72) | 0.37 s | 8.6 MB |
+| Logistic regression | 0.845 ± 0.024 | 0.980 ± 0.005 | no significant difference (p = 0.54) | 0.02 s | 4 kB |
+| LightGBM | 0.830 ± 0.033 | 0.975 ± 0.006 | no significant difference (p = 0.20) | 0.52 s | 2.8 MB |
+| Gradient boosting (histogram) | 0.826 ± 0.029 | 0.975 ± 0.007 | no significant difference (p = 0.065) | 1.76 s | 2.4 MB |
+| XGBoost | 0.826 ± 0.028 | 0.975 ± 0.006 | no significant difference (p = 0.065) | 0.53 s | 1.7 MB |
+| K-nearest neighbours | 0.803 ± 0.029 | 0.951 ± 0.010 | SVM better (p < 0.001) | 0.01 s | 183 kB |
+| Majority class (baseline) | 0.051 ± 0.001 | 0.500 | SVM better (p < 0.001) | – | 2 kB |
+
+Regression of `yield_t_ha` from the ten inputs plus `crop` (result in `docs/data/ml-lab-boosting-yield.json`, 74 s):
+
+| Model | RMSE (t/ha) | R² | Against XGBoost (corrected t-test, Holm) | Training per fold | Fitted size |
+| --- | --- | --- | --- | --- | --- |
+| XGBoost (reference, lowest RMSE) | 2.53 ± 0.28 | 0.982 ± 0.004 | – | 0.23 s | 617 kB |
+| Random forest | 2.54 ± 0.32 | 0.982 ± 0.005 | no significant difference (p = 0.85) | 0.89 s | 16 MB |
+| Gradient boosting (histogram) | 2.69 ± 0.33 | 0.980 ± 0.005 | no significant difference (p = 0.19) | 1.52 s | 713 kB |
+| LightGBM | 2.72 ± 0.35 | 0.979 ± 0.005 | no significant difference (p = 0.19) | 0.11 s | 558 kB |
+| Ridge regression | 3.96 ± 0.41 | 0.957 ± 0.007 | XGBoost better (p < 0.001) | 0.02 s | 2 kB |
+| K-nearest neighbours | 6.20 ± 0.82 | 0.893 ± 0.028 | XGBoost better (p < 0.001) | 0.01 s | 227 kB |
+| Support vector regression | 11.68 ± 1.20 | 0.625 ± 0.035 | XGBoost better (p < 0.001) | 0.04 s | 215 kB |
+| Mean value (baseline) | 19.10 ± 1.17 | −0.005 | XGBoost better (p < 0.001) | – | 2 kB |
+
+What this shows:
+
+- **The two libraries do not beat the models already in the lab here.** For crop classification they tie with
+  scikit-learn's histogram boosting and are not significantly different from the SVM. For yield they tie with the
+  random forest and histogram boosting.
+- **They are cheaper.** XGBoost and LightGBM train 3–14 times faster than histogram boosting with the same number
+  of rounds, and their yield models are 27–29 times smaller than the random forest at the same accuracy.
+- With default parameters and no tuning (see the limits above), these are fair default-to-default comparisons, not
+  the best each model could do.
+
 ## References
 
 - Nadeau, C. & Bengio, Y. (2003). Inference for the generalization error. *Machine Learning* 52, 239–281.
 - Bouckaert, R. R. & Frank, E. (2004). Evaluating the replicability of significance tests for comparing learning algorithms. *PAKDD 2004*.
 - Pedregosa, F. et al. (2011). Scikit-learn: Machine learning in Python. *JMLR* 12, 2825–2830.
 - Breiman, L. (2001). Random forests. *Machine Learning* 45, 5–32.
+- Chen, T. & Guestrin, C. (2016). XGBoost: a scalable tree boosting system. *KDD 2016*, 785–794.
+- Ke, G. et al. (2017). LightGBM: a highly efficient gradient boosting decision tree. *NeurIPS 2017*.

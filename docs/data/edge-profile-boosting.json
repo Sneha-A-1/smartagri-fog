@@ -1,0 +1,611 @@
+{
+ "kind": "analysis.edge_profile",
+ "title": "Edge AI profiling",
+ "data_origin": "synthetic",
+ "params": {
+  "dataset_id": null,
+  "features": [
+   "field",
+   "soil_type",
+   "nitrogen_kg_ha",
+   "phosphorus_kg_ha",
+   "potassium_kg_ha",
+   "ph",
+   "temperature_c",
+   "humidity_pct",
+   "rainfall_mm",
+   "soil_moisture_pct"
+  ],
+  "impute": "median",
+  "scaling": "standard",
+  "seed": 1,
+  "target": "crop",
+  "task": "classification",
+  "models": [
+   "random_forest",
+   "hist_gradient_boosting",
+   "xgboost",
+   "lightgbm"
+  ],
+  "model_params": {},
+  "reference": null,
+  "folds": 5,
+  "repeats": 2,
+  "importance": false,
+  "rounds": 5,
+  "calls": 100,
+  "batch": 256,
+  "compress": true,
+  "device": null
+ },
+ "host": {
+  "system": "Linux 6.18.44-fc-v880",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "logical_cpus": 2,
+  "ram_mb": 8024,
+  "python": "3.12.13",
+  "numpy": "2.5.5",
+  "scikit_learn": "1.9.1"
+ },
+ "calibration": {
+  "version": 1,
+  "numpy_matmul_ms": 13.827,
+  "python_loop_ms": 15.345,
+  "sklearn_predict_ms": 18.407,
+  "note": "20 products of 256×256 matrices; a 300,000-step Python loop; 200 single-row predictions of a depth-8 decision tree. Run `smartagri edge calibrate` on another device and divide its sklearn_predict_ms by this machine's to get a measured slowdown factor for single-row prediction."
+ },
+ "task": "classification",
+ "metric": "f1_macro",
+ "metric_label": "Macro F1",
+ "higher_is_better": true,
+ "folds": 5,
+ "repeats": 2,
+ "n_rows": 1200,
+ "n_inputs": 10,
+ "models": [
+  {
+   "model": "random_forest",
+   "name": "Random Forest",
+   "fit_s": 0.4204,
+   "preprocessing_latency": {
+    "median_us": 771.7,
+    "p95_us": 2020.06,
+    "round_min_us": 662.16,
+    "round_max_us": 1333.2,
+    "calls": 500,
+    "rounds": 5
+   },
+   "versions": [
+    {
+     "key": "full",
+     "label": "Full model",
+     "method": "as trained",
+     "metric": {
+      "n": 10,
+      "mean": 0.8480248912100892,
+      "std": 0.023092778392381587,
+      "ci_low": 0.8171195897476844,
+      "ci_high": 0.878930192672494,
+      "half_width": 0.03090530146240474
+     },
+     "size_bytes": 11096363,
+     "parameters": null,
+     "latency": {
+      "median_us": 8289.26,
+      "p95_us": 15838.9,
+      "round_min_us": 6736.64,
+      "round_max_us": 14320.55,
+      "calls": 276,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 18922.2,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.5,
+     "device": null,
+     "size_ratio": 1.0
+    },
+    {
+     "key": "trees_100",
+     "label": "100 of 200 trees",
+     "method": "fewer trees",
+     "metric": {
+      "n": 10,
+      "mean": 0.8492709402754695,
+      "std": 0.023945521490873176,
+      "ci_low": 0.8172244040044563,
+      "ci_high": 0.8813174765464826,
+      "half_width": 0.03204653627101322
+     },
+     "size_bytes": 5508288,
+     "parameters": null,
+     "latency": {
+      "median_us": 4831.08,
+      "p95_us": 6716.67,
+      "round_min_us": 4584.86,
+      "round_max_us": 6220.03,
+      "calls": 488,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 32893.8,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.3,
+     "vs_full": {
+      "mean_difference": 0.0012460490653802836,
+      "ci_low": -0.014222881510075613,
+      "ci_high": 0.01671497964083618,
+      "p_holm": 1.0,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.4964
+    },
+    {
+     "key": "trees_50",
+     "label": "50 of 200 trees",
+     "method": "fewer trees",
+     "metric": {
+      "n": 10,
+      "mean": 0.8422521627261667,
+      "std": 0.024524640791534016,
+      "ci_low": 0.8094305851731773,
+      "ci_high": 0.875073740279156,
+      "half_width": 0.03282157755298927
+     },
+     "size_bytes": 2743935,
+     "parameters": null,
+     "latency": {
+      "median_us": 3033.38,
+      "p95_us": 4807.83,
+      "round_min_us": 2398.81,
+      "round_max_us": 3529.76,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 53973.4,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.3,
+     "vs_full": {
+      "mean_difference": -0.005772728483922551,
+      "ci_low": -0.028445308438770023,
+      "ci_high": 0.016899851470924925,
+      "p_holm": 1.0,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.2473
+    },
+    {
+     "key": "trees_20",
+     "label": "20 of 200 trees",
+     "method": "fewer trees",
+     "metric": {
+      "n": 10,
+      "mean": 0.8105625226063271,
+      "std": 0.03364714218658538,
+      "ci_low": 0.7655322081523558,
+      "ci_high": 0.8555928370602984,
+      "half_width": 0.04503031445397133
+     },
+     "size_bytes": 1086083,
+     "parameters": null,
+     "latency": {
+      "median_us": 2021.32,
+      "p95_us": 3061.3,
+      "round_min_us": 1551.23,
+      "round_max_us": 2247.34,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 84713.7,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.3,
+     "vs_full": {
+      "mean_difference": -0.037462368603762196,
+      "ci_low": -0.07006529792551988,
+      "ci_high": -0.004859439282004517,
+      "p_holm": 0.0863095019401997,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.0979
+    }
+   ]
+  },
+  {
+   "model": "hist_gradient_boosting",
+   "name": "Gradient Boosting (histogram)",
+   "fit_s": 1.4355,
+   "preprocessing_latency": {
+    "median_us": 927.63,
+    "p95_us": 1369.75,
+    "round_min_us": 743.59,
+    "round_max_us": 1004.86,
+    "calls": 500,
+    "rounds": 5
+   },
+   "versions": [
+    {
+     "key": "full",
+     "label": "Full model",
+     "method": "as trained",
+     "metric": {
+      "n": 10,
+      "mean": 0.8270018199032141,
+      "std": 0.026713958229066415,
+      "ci_low": 0.7912502564362666,
+      "ci_high": 0.8627533833701616,
+      "half_width": 0.03575156346694755
+     },
+     "size_bytes": 2702701,
+     "parameters": null,
+     "latency": {
+      "median_us": 10065.64,
+      "p95_us": 11818.49,
+      "round_min_us": 7684.91,
+      "round_max_us": 10519.11,
+      "calls": 255,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 10385.0,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.4,
+     "device": null,
+     "size_ratio": 1.0
+    }
+   ]
+  },
+  {
+   "model": "xgboost",
+   "name": "XGBoost",
+   "fit_s": 0.6563,
+   "preprocessing_latency": {
+    "median_us": 928.19,
+    "p95_us": 2208.99,
+    "round_min_us": 757.15,
+    "round_max_us": 1256.18,
+    "calls": 500,
+    "rounds": 5
+   },
+   "versions": [
+    {
+     "key": "full",
+     "label": "Full model",
+     "method": "as trained",
+     "metric": {
+      "n": 10,
+      "mean": 0.8288872173512603,
+      "std": 0.025968193285875272,
+      "ci_low": 0.7941337187337558,
+      "ci_high": 0.8636407159687647,
+      "half_width": 0.034753498617504444
+     },
+     "size_bytes": 1937387,
+     "parameters": null,
+     "latency": {
+      "median_us": 1767.29,
+      "p95_us": 2271.66,
+      "round_min_us": 1503.65,
+      "round_max_us": 1913.22,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 45316.5,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.5,
+     "device": null,
+     "size_ratio": 1.0
+    },
+    {
+     "key": "rounds_100",
+     "label": "100 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8268982588944095,
+      "std": 0.022775570328701675,
+      "ci_low": 0.7964174802273029,
+      "ci_high": 0.8573790375615161,
+      "half_width": 0.03048077866710664
+     },
+     "size_bytes": 1181601,
+     "parameters": null,
+     "latency": {
+      "median_us": 1588.11,
+      "p95_us": 2163.89,
+      "round_min_us": 1311.1,
+      "round_max_us": 1865.97,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 63742.8,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.2,
+     "vs_full": {
+      "mean_difference": -0.001988958456850776,
+      "ci_low": -0.01047720423849621,
+      "ci_high": 0.006499287324794657,
+      "p_holm": 0.8124248609616983,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.6099
+    },
+    {
+     "key": "rounds_50",
+     "label": "50 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8222433073116117,
+      "std": 0.027994888468815846,
+      "ci_low": 0.784777461806396,
+      "ci_high": 0.8597091528168274,
+      "half_width": 0.0374658455052157
+     },
+     "size_bytes": 680255,
+     "parameters": null,
+     "latency": {
+      "median_us": 1557.43,
+      "p95_us": 2485.41,
+      "round_min_us": 1257.1,
+      "round_max_us": 2280.53,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 83449.3,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.5,
+     "vs_full": {
+      "mean_difference": -0.006643910039648726,
+      "ci_low": -0.023892756446969067,
+      "ci_high": 0.010604936367671616,
+      "p_holm": 0.8124248609616983,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.3511
+    },
+    {
+     "key": "rounds_20",
+     "label": "20 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8087314020335649,
+      "std": 0.033386527194358154,
+      "ci_low": 0.7640498712886626,
+      "ci_high": 0.8534129327784671,
+      "half_width": 0.04468153074490226
+     },
+     "size_bytes": 312965,
+     "parameters": null,
+     "latency": {
+      "median_us": 1433.42,
+      "p95_us": 2971.47,
+      "round_min_us": 1209.13,
+      "round_max_us": 2132.39,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 109503.6,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.4,
+     "vs_full": {
+      "mean_difference": -0.02015581531769548,
+      "ci_low": -0.042649276269530384,
+      "ci_high": 0.002337645634139421,
+      "p_holm": 0.21984459679051455,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.1615
+    }
+   ]
+  },
+  {
+   "model": "lightgbm",
+   "name": "LightGBM",
+   "fit_s": 0.5594,
+   "preprocessing_latency": {
+    "median_us": 782.88,
+    "p95_us": 1026.45,
+    "round_min_us": 674.8,
+    "round_max_us": 890.83,
+    "calls": 500,
+    "rounds": 5
+   },
+   "versions": [
+    {
+     "key": "full",
+     "label": "Full model",
+     "method": "as trained",
+     "metric": {
+      "n": 10,
+      "mean": 0.833133729831261,
+      "std": 0.02947034316019386,
+      "ci_low": 0.7936932682250134,
+      "ci_high": 0.8725741914375086,
+      "half_width": 0.03944046160624754
+     },
+     "size_bytes": 3139619,
+     "parameters": null,
+     "latency": {
+      "median_us": 1324.36,
+      "p95_us": 1693.96,
+      "round_min_us": 1311.95,
+      "round_max_us": 1338.49,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 16623.3,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.0,
+     "device": null,
+     "size_ratio": 1.0
+    },
+    {
+     "key": "rounds_100",
+     "label": "100 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8349541023495577,
+      "std": 0.02710883689849042,
+      "ci_low": 0.7986740687214082,
+      "ci_high": 0.8712341359777072,
+      "half_width": 0.03628003362814947
+     },
+     "size_bytes": 2106801,
+     "parameters": null,
+     "latency": {
+      "median_us": 1223.54,
+      "p95_us": 1778.3,
+      "round_min_us": 1168.95,
+      "round_max_us": 1481.67,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 36405.9,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 109.9,
+     "vs_full": {
+      "mean_difference": 0.001820372518296831,
+      "ci_low": -0.012870934429475542,
+      "ci_high": 0.016511679466069205,
+      "p_holm": 1.0,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.671
+    },
+    {
+     "key": "rounds_50",
+     "label": "50 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8280331500213688,
+      "std": 0.02809213632882454,
+      "ci_low": 0.7904371567106758,
+      "ci_high": 0.8656291433320618,
+      "half_width": 0.03759599331069301
+     },
+     "size_bytes": 1037099,
+     "parameters": null,
+     "latency": {
+      "median_us": 1098.68,
+      "p95_us": 1456.37,
+      "round_min_us": 1059.57,
+      "round_max_us": 1286.38,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 62971.3,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.0,
+     "vs_full": {
+      "mean_difference": -0.005100579809892147,
+      "ci_low": -0.021004488813885062,
+      "ci_high": 0.010803329194100767,
+      "p_holm": 1.0,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.3303
+    },
+    {
+     "key": "rounds_20",
+     "label": "20 of 200 rounds",
+     "method": "fewer rounds",
+     "metric": {
+      "n": 10,
+      "mean": 0.8220978992046929,
+      "std": 0.023954373664343012,
+      "ci_low": 0.7900395159794054,
+      "ci_high": 0.8541562824299804,
+      "half_width": 0.03205838322528759
+     },
+     "size_bytes": 413323,
+     "parameters": null,
+     "latency": {
+      "median_us": 1092.81,
+      "p95_us": 1716.93,
+      "round_min_us": 979.58,
+      "round_max_us": 1611.34,
+      "calls": 500,
+      "rounds": 5
+     },
+     "throughput": {
+      "rows_per_s": 96276.4,
+      "batch": 256,
+      "rounds": 5
+     },
+     "peak_kb": 110.0,
+     "vs_full": {
+      "mean_difference": -0.011035830626568011,
+      "ci_low": -0.03581829652112017,
+      "ci_high": 0.013746635267984144,
+      "p_holm": 1.0,
+      "outcome": "no significant difference"
+     },
+     "device": null,
+     "size_ratio": 0.1316
+    }
+   ]
+  }
+ ],
+ "fit_warnings": [],
+ "pipeline": null,
+ "dataset_notes": [],
+ "device": null,
+ "notes": [
+  "Size is the pickled model with its preprocessing (what a Python device would load); for quantised weights, the bytes of the stored weights, scales, biases and preprocessing.",
+  "Latency is one prediction of one row through the whole pipeline, as an edge device answering one sensor reading would run it; Python call overhead is included and dominates for small models.",
+  "Peak memory is the Python allocations during one batch prediction (tracemalloc); the Python runtime itself (interpreter, NumPy, scikit-learn) is not included and needs tens of MB on any device.",
+  "Timings are from this computer and vary between runs; compare versions within one run.",
+  "- Linear models and MLPs: only the weights, stored as float64 (the precision scikit-learn trains in), float32,   float16 or int8 (symmetric, one scale per output unit; biases stay float32). The float64 version shows what   dropping training-only state (optimiser moments, loss history) saves before any change of precision.   Prediction dequantises once, so int8 saves storage, not time (NumPy has no int8 kernels). - Random forests: keep the first 50%, 25% or 10% of the trees. - XGBoost and LightGBM: keep the first 50%, 25% or 10% of the boosting rounds (the cut booster is stored and   measured on its own). - k-nearest neighbours: keep a seeded, class-stratified 50% or 25% of the stored training points.  Other models have no compressed version here."
+ ],
+ "provenance": {
+  "smartagri_core": "0.1.0",
+  "dataset_sha256": "70d02dcdc7a9b3fd520c3093584e02bdf7391660ae0ec613a7033e8e261b40d5",
+  "seed": 1
+ },
+ "runtime_s": 68.23762266400001
+}

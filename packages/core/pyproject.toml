@@ -14,6 +14,10 @@ dependencies = [
     "scikit-learn>=1.5",
     "rasterio>=1.4",
     "cryptography>=43",
+    # XGBoost without the GPU libraries (the full wheel pulls ~200 MB of NVIDIA packages on Linux)
+    "xgboost-cpu>=2.1; sys_platform != 'darwin'",
+    "xgboost>=2.1; sys_platform == 'darwin'",
+    "lightgbm>=4.5",
 ]
 
 [project.scripts]

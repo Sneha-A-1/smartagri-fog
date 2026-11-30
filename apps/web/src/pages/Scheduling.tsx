@@ -17,7 +17,7 @@ export function TraceForm({ a }: { a: ReturnType<typeof useAnalysis> }) {
   const set = <K extends keyof typeof n>(k: K) => (v: number) => setN((x) => ({ ...x, [k]: v }));
   const toggle = (k: string) => setAlgs((x) => (x.includes(k) ? x.filter((y) => y !== k) : x.length >= 4 ? x : ALGS.filter((s) => s === k || x.includes(s))));
   return (
-    <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); a.run({ stress, algorithms: algs, ...n }); }}>
+    <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => { e.preventDefault(); a.run({ stress, algorithms: algs, ...n }); }}>
       <h2 className="font-semibold">Trace a simulation</h2>
       <SelectField label="Scenario" value={stress} onChange={setStress} options={STRESS.map((s): [Stress, string] => [s, optionLabel(s)])} />
       <fieldset>

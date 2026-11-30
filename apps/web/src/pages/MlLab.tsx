@@ -16,9 +16,9 @@ import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 
 const PLUGIN = "analysis:ml_lab";
-type Task = "classification" | "regression";
+export type Task = "classification" | "regression";
 
-const MODELS: Record<Task, [string, string, boolean][]> = {
+export const MODELS: Record<Task, [string, string, boolean][]> = {
   classification: [
     ["majority", "Majority class (baseline)", true],
     ["logistic_regression", "Logistic regression", true],
@@ -43,7 +43,7 @@ const MODELS: Record<Task, [string, string, boolean][]> = {
 };
 
 /** Mirrors the server's rule: text targets, or whole numbers with at most 10 distinct values, are classes. */
-function guessTask(c: ColumnInfo | undefined): Task {
+export function guessTask(c: ColumnInfo | undefined): Task {
   if (!c) return "classification";
   if (c.type !== "number") return "classification";
   const ints = (c as ColumnInfo & { examples?: string[] }).examples?.every((e) => /^-?\d+(\.0+)?$/.test(e)) ?? false;

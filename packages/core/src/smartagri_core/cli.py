@@ -172,6 +172,18 @@ def _cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_edge_calibrate(args: argparse.Namespace) -> int:
+    from smartagri_core.edge.host import calibrate, host_info
+
+    out = {"host": host_info(), "calibration": calibrate()}
+    text = json.dumps(out, indent=2)
+    print(text)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"Wrote {args.out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smartagri", description="SmartAgri-Fog command line")
     parser.add_argument("--version", action="version", version=f"smartagri-core {__version__}")
@@ -207,6 +219,14 @@ def build_parser() -> argparse.ArgumentParser:
     rep.add_argument("--plugin", help="Plugin id for the re-run command (read from run.json when present)")
     rep.add_argument("--out", help="Output folder (default: a 'report' folder next to the result)")
     rep.set_defaults(func=_cmd_report)
+
+    edge = sub.add_parser("edge", help="Edge AI helpers")
+    edsub = edge.add_subparsers(dest="action", required=True)
+    e_cal = edsub.add_parser(
+        "calibrate", help="Time the fixed calibration workload on this machine (run it on a device)"
+    )
+    e_cal.add_argument("--out", help="Also write the result to this JSON file")
+    e_cal.set_defaults(func=_cmd_edge_calibrate)
 
     demo = sub.add_parser("demo", help="Run the synthetic soil-moisture demo")
     demo.add_argument("--days", type=int, default=30)

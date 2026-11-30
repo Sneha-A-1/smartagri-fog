@@ -82,7 +82,7 @@ function QualityTab() {
     <Shell tab="quality" view={(r) => <ReductionView result={r as ReductionResult} />}
       empty={<><h2 className="font-semibold">No analysis yet</h2><p className="mt-1 max-w-xl text-sm text-ink-2">Choose a dataset to see missing values, ranges and correlations per column, and a principal component analysis with a 2-D map of the rows.</p></>}
       form={(a) => (
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, color_by: f.role || null, scaling }); }}>
+        <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, color_by: f.role || null, scaling }); }}>
           <h2 className="font-semibold">Data quality and PCA</h2>
           <DatasetSelect value={f.datasetId} onChange={f.pick} />
           {f.dataset && (
@@ -110,7 +110,7 @@ function ClusteringTab() {
     <Shell tab="clustering" view={(r) => <ClusteringView result={r as ClusteringResult} />}
       empty={<><h2 className="font-semibold">No clustering yet</h2><p className="mt-1 max-w-xl text-sm text-ink-2">Group rows (fields, samples, sensors) by similarity. Every algorithm and number of clusters runs on the same seeded subsamples, so you see how good and how stable each grouping is.</p></>}
       form={(a) => (
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, compare_with: f.role || null, algorithms: algs, k_values: kValues, ...nums }); }}>
+        <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, compare_with: f.role || null, algorithms: algs, k_values: kValues, ...nums }); }}>
           <h2 className="font-semibold">Clustering</h2>
           <DatasetSelect value={f.datasetId} onChange={f.pick} />
           {f.dataset && (
@@ -155,7 +155,7 @@ function AnomalyTab() {
     <Shell tab="anomaly" view={(r) => <AnomalyView result={r as AnomalyResult} />}
       empty={<><h2 className="font-semibold">No anomaly detection yet</h2><p className="mt-1 max-w-xl text-sm text-ink-2">Find unusual readings, such as stuck or spiking sensors. If a column marks known faults, the detectors are scored against it; otherwise they are compared by how stable and consistent they are.</p></>}
       form={(a) => (
-        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, label_column: f.role || null, detectors: dets, contamination: share > 0 ? share / 100 : null, ...nums }); }}>
+        <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); a.run({ dataset_id: f.datasetId, features: f.features, label_column: f.role || null, detectors: dets, contamination: share > 0 ? share / 100 : null, ...nums }); }}>
           <h2 className="font-semibold">Anomaly detection</h2>
           <DatasetSelect value={f.datasetId} onChange={f.pick} />
           {f.dataset && (

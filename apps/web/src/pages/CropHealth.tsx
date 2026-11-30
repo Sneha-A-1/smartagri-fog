@@ -219,7 +219,7 @@ function TrainTab() {
   return (
     <div className="grid gap-10 lg:grid-cols-[21rem_1fr]">
       <aside>
-        <form className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
+        <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
           e.preventDefault();
           a.run({ image_dataset_id: collection, models, folds: nums.folds, repeats: nums.repeats, seed: nums.seed, max_per_class: nums.cap > 0 ? nums.cap : null });
         }}>

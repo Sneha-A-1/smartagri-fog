@@ -19,6 +19,13 @@ members = ["packages/core", "packages/proposed", "apps/api"]
 smartagri-core = { workspace = true }
 smartagri-proposed = { workspace = true }
 smartagri-api = { workspace = true }
+# CPU-only PyTorch (the default Linux wheel pulls about 2 GB of NVIDIA libraries)
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [dependency-groups]
 dev = [
@@ -26,6 +33,10 @@ dev = [
     "httpx>=0.27",
     "hypothesis>=6.100",
     "ruff>=0.6",
+]
+# Optional deep learning models (LSTM, GRU, Transformer, CNN): `uv sync --group deep`
+deep = [
+    "torch>=2.5",
 ]
 
 [tool.pytest.ini_options]

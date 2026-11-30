@@ -23,6 +23,7 @@ const KIND_LABELS: Record<string, string> = {
   classifier: "Classification",
   regressor: "Regression",
   clustering: "Clustering",
+  forecaster: "Forecasting",
   deep_model: "Deep learning",
 };
 

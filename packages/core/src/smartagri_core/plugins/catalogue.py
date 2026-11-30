@@ -25,9 +25,6 @@ _DEEP = [
     ("cnn", "CNN", "Image classification, e.g. leaf disease"),
     ("resnet", "ResNet", "Image classification with residual networks"),
     ("efficientnet", "EfficientNet", "Accurate, compact image classification for edge devices"),
-    ("lstm", "LSTM", "Time-series forecasting, e.g. soil moisture"),
-    ("gru", "GRU", "Lighter recurrent model for time series"),
-    ("transformer", "Transformer", "Attention-based time-series and sequence models"),
     ("yolo", "YOLO", "Object detection, e.g. pests in field images"),
 ]
 

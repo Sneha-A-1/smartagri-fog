@@ -1,0 +1,15 @@
+{
+  "source": {
+    "path": "docs/data/samples/nasa-power-india/daily.csv",
+    "origin": "real",
+    "name": "NASA POWER daily agro-climate, six Indian districts, 2010-2024"
+  },
+  "date_column": "date",
+  "group_column": "site",
+  "target": "soil_wetness_top",
+  "inputs": ["rain_mm", "tmax_c", "tmin_c", "rh_pct", "wind_2m_ms", "solar_mj_m2", "soil_wetness_root"],
+  "lookback": 30,
+  "horizon": 7,
+  "test_years": 3,
+  "seed": 1
+}

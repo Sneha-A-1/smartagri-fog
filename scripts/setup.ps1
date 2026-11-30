@@ -5,7 +5,10 @@ Set-Location (Join-Path $PSScriptRoot "..")
 
 Write-Host ""
 Write-Host "[1/3] Installing Python packages with uv..." -ForegroundColor Cyan
-uv sync
+# Keep the optional deep-learning packages (PyTorch) if they were installed with `uv sync --group deep`.
+$sync = @("sync")
+if (Test-Path ".venv/Lib/site-packages/torch") { $sync += @("--group", "deep") }
+uv @sync
 if ($LASTEXITCODE -ne 0) { throw "uv sync failed. Send the error above to Claude." }
 
 Write-Host ""

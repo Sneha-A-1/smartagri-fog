@@ -8,7 +8,10 @@ $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
 Write-Host "Checking Python packages..." -ForegroundColor Cyan
-uv sync --quiet
+# Keep the optional deep-learning packages (PyTorch) if they were installed with `uv sync --group deep`.
+$sync = @("sync", "--quiet")
+if (Test-Path ".venv/Lib/site-packages/torch") { $sync += @("--group", "deep") }
+uv @sync
 if ($LASTEXITCODE -ne 0) { throw "uv sync failed. Send the error above to Claude." }
 
 $commit = (git rev-parse HEAD).Trim()

@@ -31,6 +31,7 @@ import { type SweepResult, SweepView } from "@/components/SweepResults";
 import { type MlResult, MlResultsView } from "@/components/MlResults";
 import { type FederatedResult, FederatedView } from "@/components/FederatedResults";
 import { type XaiResult, XaiGlobalView } from "@/components/XaiResults";
+import { type RemoteSensingResult, RemoteSensingView } from "@/components/RemoteSensingResults";
 import { type TraceResult, TraceView } from "@/components/TraceResults";
 import {
   type AnomalyResult, AnomalyView, type ClusteringResult, ClusteringView, type ReductionResult, ReductionView,
@@ -173,6 +174,7 @@ export default function JobDetail() {
       {kind === "federated.benchmark" && <FederatedView result={result as FederatedResult} />}
       {kind === "xai.global" && <XaiGlobalView result={result as XaiResult} />}
       {kind === "simulation.trace" && <TraceView result={result as TraceResult} />}
+      {kind === "analysis.remote_sensing" && <RemoteSensingView result={result as RemoteSensingResult} />}
 
       <ParamsSection params={job.params} />
     </article>

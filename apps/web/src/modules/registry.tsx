@@ -179,7 +179,7 @@ export const MODULES: ModuleManifest[] = [
   {
     id: "advanced", path: "/advanced", group: "research", icon: Layers, status: "implemented", phase: 7,
     permission: "job:read",
-    description: "Federated learning across farms and explainable AI for saved models work; remote sensing is planned.",
+    description: "Federated learning across farms, explainable AI for saved models, and remote sensing of fields (NDVI and other indices from Sentinel-2).",
     component: lazy(() => import("@/pages/Advanced")),
   },
   {

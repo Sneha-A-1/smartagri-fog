@@ -759,3 +759,67 @@ export const useExplain = () =>
     mutationFn: ({ id, row, cls }: { id: string; row: Record<string, unknown>; cls?: string }) =>
       unwrap(api.POST("/api/ml/models/{model_id}/explain", { params: { path: { model_id: id } }, body: { row, class: cls ?? null } as never })),
   });
+
+// --- satellite scenes (remote sensing) --------------------------------------------------------------
+
+export const useScenes = (farmId?: string) =>
+  useQuery({
+    queryKey: ["satellite-scenes", farmId ?? ""],
+    queryFn: () => unwrap(api.GET("/api/satellite-scenes", { params: { query: farmId ? { farm_id: farmId } : {} } })),
+  });
+
+export const useScenePreview = (id: string) =>
+  useQuery({
+    queryKey: ["satellite-scenes", "preview", id],
+    enabled: !!id,
+    staleTime: Infinity,
+    queryFn: () => unwrap(api.GET("/api/satellite-scenes/{scene_id}/preview", { params: { path: { scene_id: id } } })),
+  });
+
+function invalidateScenes(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["satellite-scenes"] });
+  qc.invalidateQueries({ queryKey: ["farms"] });
+}
+
+export function useSearchScenes() {
+  return useMutation({
+    mutationFn: (q: { farm_id: string; start: string; end: string; max_cloud_pct: number }) =>
+      unwrap(api.GET("/api/satellite-scenes/search", { params: { query: q } })),
+  });
+}
+
+export function useFetchScenes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { farm_id: string; item_ids: string[] }) => unwrap(api.POST("/api/satellite-scenes/fetch", { body: { margin_m: 100, ...body } })),
+    onSuccess: () => invalidateScenes(qc),
+  });
+}
+
+export function useLoadSceneSample() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/satellite-scenes/sample")),
+    onSuccess: () => invalidateScenes(qc),
+  });
+}
+
+export function useUploadScene() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { file: File; origin: string; name: string; source_note: string; acquired_on: string; band_order: string; farm_id: string }) => {
+      const form = new FormData();
+      for (const [k, val] of Object.entries(v)) if (val) form.append(k, val);
+      return unwrap(api.POST("/api/satellite-scenes", { body: form as never, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: () => invalidateScenes(qc),
+  });
+}
+
+export function useDeleteScene() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.DELETE("/api/satellite-scenes/{scene_id}", { params: { path: { scene_id: id } } })),
+    onSuccess: () => invalidateScenes(qc),
+  });
+}

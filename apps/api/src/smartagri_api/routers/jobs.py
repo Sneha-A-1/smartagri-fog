@@ -36,6 +36,11 @@ def _reads_images(spec: Any) -> bool:
     return "image_dataset_id" in fields and "images" in fields
 
 
+def _reads_scenes(spec: Any) -> bool:
+    fields = spec.params_model.model_fields
+    return "scene_ids" in fields and "scenes" in fields
+
+
 def attach_dataset(session: Session, params: dict[str, Any]) -> dict[str, Any]:
     """Point an analysis at a registered dataset's file. A client-supplied ``source`` is always replaced, so a
     browser can never make a job read an arbitrary file on the server."""
@@ -91,6 +96,10 @@ def create_job(
             from smartagri_api.routers.crop_health import attach_images
 
             params = spec.validate_params(attach_images(session, params)).model_dump(mode="json")
+        if _reads_scenes(spec):
+            from smartagri_api.routers.remote_sensing import attach_scenes
+
+            params = spec.validate_params(attach_scenes(session, params)).model_dump(mode="json")
     except ValidationError as exc:
         raise HTTPException(422, [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]) from None
     if body.project_id and session.get(Project, body.project_id) is None:

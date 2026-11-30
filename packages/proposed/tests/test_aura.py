@@ -167,3 +167,39 @@ def test_aura_evaluation_report_exports():
     assert any(f.key.startswith("reservation_") for f in report.figures)
     names = zipfile.ZipFile(io.BytesIO(export(out, "latex")[0])).namelist()
     assert "tables/results_monsoon_burst.tex" in names
+
+
+def test_merging_scenario_runs_equals_one_run():
+    from smartagri_proposed.merge import merge
+
+    common = {
+        "replications": 2,
+        "duration_s": 300,
+        "intensity": 40,
+        "algorithms": ["aura", "aura_staticreserve", "mct"],
+    }
+    both = AuraEvaluation(AuraEvaluationParams(scenarios=["monsoon_burst", "cloud_disconnection"], **common)).run()
+    parts = [
+        AuraEvaluation(AuraEvaluationParams(scenarios=[s], **common)).run()
+        for s in ("monsoon_burst", "cloud_disconnection")
+    ]
+    merged = merge(parts)
+    timed = "scheduling_overhead_us"  # wall-clock time per decision, not reproducible
+
+    def strip(d: dict) -> dict:
+        return {sc: {k: v for k, v in rows.items() if k != timed} for sc, rows in d.items()}
+
+    assert merged["tests"].keys() == both["tests"].keys() and strip(merged["tests"]) == strip(both["tests"])
+    for sc, algs in both["table"].items():
+        for alg, metrics in algs.items():
+            assert {m: v for m, v in merged["table"][sc][alg].items() if m != timed} == {
+                m: v for m, v in metrics.items() if m != timed
+            }
+    assert merged["hypotheses"] == both["hypotheses"]
+    assert merged["params"]["scenarios"] == ["monsoon_burst", "cloud_disconnection"]
+    assert merged["summary"]["runs"] == both["summary"]["runs"]
+    with pytest.raises(ValueError, match="more than one run"):
+        merge([parts[0], parts[0]])
+    other = AuraEvaluation(AuraEvaluationParams(scenarios=["normal"], **(common | {"replications": 3}))).run()
+    with pytest.raises(ValueError, match="replications"):
+        merge([parts[0], other])

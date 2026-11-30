@@ -1,5 +1,7 @@
 # Security and privacy (Phase 7e, part 1)
 
+Part 2, security-aware scheduling, is described in [security-scheduling.md](security-scheduling.md).
+
 Status: **implemented**. Every check on the Security page inspects this installation as it runs: its settings,
 certificate, devices, users and folders. Nothing is assumed or simulated.
 

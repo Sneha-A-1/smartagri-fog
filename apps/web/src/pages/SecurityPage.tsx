@@ -4,14 +4,16 @@ import {
   useDevices, useFarms, useResetDeviceToken, useSecurityAccess, useSecurityAudit, useSecurityOverview, useUpdateDevice,
 } from "@/api/hooks";
 import type { components } from "@/api/schema";
-import { TabBar } from "@/components/AnalysisKit";
+import { NumField, RunPicker, RunStatus, SelectField, TabBar, useAnalysis } from "@/components/AnalysisKit";
+import { optionLabel } from "@/components/SchemaForm";
+import { type SecurityStudyResult, SecurityStudyView } from "@/components/SecurityStudyResults";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/cn";
 
 type Check = components["schemas"]["Check"];
 type Device = components["schemas"]["DeviceOut"];
-type Tab = "overview" | "devices" | "access" | "encryption";
+type Tab = "overview" | "devices" | "access" | "encryption" | "scheduling";
 
 const STATUS: Record<Check["status"], { label: string; mark: string; cls: string }> = {
   problem: { label: "Problem", mark: "!", cls: "bg-danger text-white" },
@@ -284,19 +286,87 @@ uv run smartagri-api --https --host 0.0.0.0`}</pre>
   );
 }
 
+const STUDY_ALGS = ["aura", "mct", "edge_ward", "least_loaded", "min_min", "cloud_only"];
+const STUDY_STRESS = ["normal", "monsoon_burst", "heat_wave", "cloud_disconnection", "fog_failure", "none"];
+const CLASSES = ["irrigation_decision", "soil_moisture_analysis", "leaf_disease_detection", "sensor_aggregation", "yield_prediction"];
+const DEFAULT_SENS: Record<string, string> = {
+  irrigation_decision: "internal", soil_moisture_analysis: "internal", leaf_disease_detection: "private", sensor_aggregation: "open", yield_prediction: "private",
+};
+const OWNERS: [string, string][] = [["edge", "The task's own farm edge"], ["neighbour_edge", "Other farms' edge devices"], ["fog", "Cooperative fog servers"], ["cloud", "Cloud provider"]];
+
+function Scheduling() {
+  const a = useAnalysis("simulation:security_study");
+  const [stress, setStress] = useState("normal");
+  const [algs, setAlgs] = useState(["aura", "mct", "edge_ward"]);
+  const [n, setN] = useState({ farms: 4, intensity: 20, duration_s: 900, replications: 10, base_seed: 1, edge_aes: 30 });
+  const [trust, setTrust] = useState<Record<string, string>>({ edge: "farm", neighbour_edge: "cooperative", fog: "cooperative", cloud: "public" });
+  const [sens, setSens] = useState<Record<string, string>>(DEFAULT_SENS);
+  const set = <K extends keyof typeof n>(k: K) => (v: number) => setN((x) => ({ ...x, [k]: v }));
+  const toggle = (k: string) => setAlgs((x) => (x.includes(k) ? x.filter((y) => y !== k) : x.length >= 4 ? x : STUDY_ALGS.filter((s) => s === k || x.includes(s))));
+  const runs = n.replications * algs.length * 4;
+  return (
+    <div className="grid gap-10 lg:grid-cols-[22rem_1fr]">
+      <aside>
+        <form noValidate className="space-y-5 rounded-xl border border-line bg-surface p-5" onSubmit={(e) => {
+          e.preventDefault();
+          a.run({ stress, algorithms: algs, farms: n.farms, intensity: n.intensity, duration_s: n.duration_s, replications: n.replications, base_seed: n.base_seed,
+            security: { trust, sensitivity: sens, aes_mbps: { edge: n.edge_aes } } });
+        }}>
+          <h2 className="font-semibold">Security-aware scheduling</h2>
+          <p className="text-xs text-ink-2">Simulates what keeping sensitive farm data on trusted nodes costs in deadlines. Each scheduler runs unaware, with encryption in transit, on trusted nodes only, and trusted-first with a deadline fallback, on the same workloads.</p>
+          <SelectField label="Scenario" value={stress} onChange={setStress} options={STUDY_STRESS.map((s): [string, string] => [s, optionLabel(s)])} />
+          <fieldset>
+            <legend className="text-xs text-ink-3">Schedulers (up to 4)</legend>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {STUDY_ALGS.map((k) => (
+                <label key={k} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={algs.includes(k)} onChange={() => toggle(k)} disabled={!algs.includes(k) && algs.length >= 4} />{optionLabel(k)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-3">
+            <NumField label="Workloads (seeds)" value={n.replications} min={2} max={50} onChange={set("replications")} hint={n.replications < 8 ? "fewer than 8: no difference can be significant" : undefined} />
+            <NumField label="Duration (s)" value={n.duration_s} min={60} max={86400} onChange={set("duration_s")} />
+            <NumField label="Load intensity" value={n.intensity} min={1} max={200} onChange={set("intensity")} />
+            <NumField label="Farms" value={n.farms} min={1} max={200} onChange={set("farms")} />
+          </div>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-xs text-ink-3">Trust and sensitivity (assumptions)</summary>
+            <div className="mt-3 space-y-3">
+              {OWNERS.map(([k, l]) => <SelectField key={k} label={l} value={trust[k]} onChange={(v) => setTrust({ ...trust, [k]: v })} options={[["farm", "Farm (fully trusted)"], ["cooperative", "Cooperative"], ["public", "Public"]]} />)}
+              {CLASSES.map((c) => <SelectField key={c} label={optionLabel(c)} value={sens[c]} onChange={(v) => setSens({ ...sens, [c]: v })} options={[["open", "Open: any node"], ["internal", "Internal: cooperative or better"], ["private", "Private: own farm only"]]} />)}
+              <NumField label="Edge AES-256 speed (MB/s)" value={n.edge_aes} min={0.1} step="any" onChange={set("edge_aes")} hint="30 = Raspberry Pi 4 (OpenSSL benchmark)" />
+            </div>
+          </details>
+          {a.start.error && <p className="text-sm text-danger">{a.start.error.message}</p>}
+          <Button type="submit" variant="primary" className="w-full" disabled={algs.length === 0 || a.start.isPending || a.active}>{a.active ? "Simulating…" : `Run ${runs} simulations`}</Button>
+          <p className="text-[11px] text-ink-3">About 1–2 seconds per simulation of 15 minutes on a laptop.</p>
+        </form>
+      </aside>
+      <section className="min-w-0">
+        <RunPicker a={a} label="Study" />
+        <RunStatus a={a} empty={<><h2 className="font-semibold">No study yet</h2><p className="mt-1 max-w-xl text-sm text-ink-2">Sensitive data (field photos, yield) should stay on nodes the farm trusts, but its own edge device is slow. This study measures how many deadlines each way of handling that costs, and how much data each exposes.</p></>} />
+        {a.result ? <SecurityStudyView result={a.result as SecurityStudyResult} /> : null}
+      </section>
+    </div>
+  );
+}
+
 export default function SecurityPage() {
   const [search, setSearch] = useSearchParams();
   const t = search.get("tab");
-  const tab: Tab = t === "devices" || t === "access" || t === "encryption" ? t : "overview";
+  const tab: Tab = t === "devices" || t === "access" || t === "encryption" || t === "scheduling" ? t : "overview";
   return (
     <div>
       <PageHeader title="Security & privacy" lead="Checks of how this installation is set up and served, device identities and signed readings, who can do what, the audit log, and encryption." />
-      <TabBar tabs={[["overview", "Overview"], ["devices", "Devices"], ["access", "Access and audit"], ["encryption", "Encryption"]]} value={tab}
+      <TabBar tabs={[["overview", "Overview"], ["devices", "Devices"], ["access", "Access and audit"], ["encryption", "Encryption"], ["scheduling", "Security-aware scheduling"]]} value={tab}
         onChange={(k) => setSearch(k === "overview" ? {} : { tab: k })} />
       {tab === "overview" && <Overview />}
       {tab === "devices" && <Devices />}
       {tab === "access" && <Access />}
       {tab === "encryption" && <Encryption />}
+      {tab === "scheduling" && <Scheduling />}
     </div>
   );
 }

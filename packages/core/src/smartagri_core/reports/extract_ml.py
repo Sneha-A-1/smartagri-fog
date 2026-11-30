@@ -1029,3 +1029,103 @@ def edge_profile(r: dict[str, Any]) -> Report:
         figures,
         caveats=r.get("notes", []),
     )
+
+
+KIND_TITLES["simulation.security"] = "Security-aware scheduling"
+
+
+def _vs_unaware(r: dict[str, Any], algo: str, metric: str, mode: str) -> str:
+    """The paired test's verdict for ``mode`` against the unaware mode, from the mode's side."""
+    t = (r.get("tests") or {}).get(algo, {}).get(metric)
+    if not t:
+        return ""
+    row = next((x for x in t["rows"] if x["other"] == mode), None)
+    if row is None:
+        return ""
+    if not row["significant"]:
+        return f"no significant difference (p = {row['p_holm']:.3g})"
+    return f"{'worse' if row['outcome'] == 'better' else 'better'} (p = {row['p_holm']:.3g})"
+
+
+@extractor("simulation.security")
+def security_study(r: dict[str, Any]) -> Report:
+    p, m = r["params"], r["model"]
+    reps = p["replications"]
+    summary = [
+        f"Scenario '{p['stress']}', {p['farms']} farms, {p['duration_s']:.0f} s, intensity {p['intensity']:g}; "
+        f"{reps} workloads (seeds {p['base_seed']} to {p['base_seed'] + reps - 1}), every mode of every algorithm "
+        "on the same workloads; each mode compared with the unaware mode by paired Wilcoxon tests (Holm-corrected).",
+        "Trust: "
+        + ", ".join(f"{k.replace('_', ' ')} = {v}" for k, v in m["trust"].items())
+        + ". Sensitivity: "
+        + ", ".join(f"{k.replace('_', ' ')} = {v}" for k, v in m["sensitivity"].items())
+        + ".",
+        f"AES-256-GCM: edge {m['aes_mbps']['edge']:g} MB/s ({m['aes_sources']['edge']}); fog and cloud "
+        + (
+            f"{m['aes_measured_here_mbps']:g} MB/s ({m['aes_sources']['fog_cloud']})."
+            if m.get("aes_measured_here_mbps")
+            else f"{m['aes_sources']['fog_cloud']}."
+        ),
+    ]
+    for a in r["algorithms"]:
+        for mode, pr in r["price"][a].items():
+            summary.append(
+                f"{r['names'][a]}, {r['mode_names'][mode]}: deadlines met {pr['deadline_points']:+.2f} points, private "
+                f"tasks {pr['private_deadline_points']:+.2f} points, processing exposure {pr['exposure_points']:+.2f} "
+                "points against the unaware mode."
+            )
+    cols = [
+        Column("Algorithm", kind="text"),
+        Column("Mode", kind="text"),
+        Column("Deadlines met", "%", kind="ci"),
+        Column("Versus unaware", kind="text"),
+        Column("Private tasks on time", "%", decimals=2),
+        Column("Processed on less-trusted nodes", "%", decimals=2),
+        Column("Sent in clear", "%", decimals=2),
+        Column("Encryption time", "s", decimals=3),
+        Column("Dynamic energy", "J", decimals=0),
+    ]
+    rows = []
+    for a in r["algorithms"]:
+        for mode in r["modes"]:
+            t = r["table"][a][mode]
+            rows.append(
+                [
+                    r["names"][a],
+                    r["mode_names"][mode],
+                    summary_to_ci(t["deadline_success_rate"]),
+                    "reference" if mode == "none" else _vs_unaware(r, a, "deadline_success_rate", mode),
+                    t["private_deadline_met"]["mean"],
+                    t["processing_exposure"]["mean"],
+                    t["transit_plain"]["mean"],
+                    t["crypto_s_total"]["mean"],
+                    t["energy_dynamic_j"]["mean"],
+                ]
+            )
+    tables = [Table("modes", "Deadlines, exposure and cost of each security mode (means over workloads).", cols, rows)]
+    figures = [
+        Figure(
+            "exposure_deadlines",
+            "Deadlines met against sensitive tasks processed on less-trusted nodes, one point per mode.",
+            "scatter",
+            xlabel="Processed on less-trusted nodes (%)",
+            ylabel="Deadlines met (%)",
+            series=[
+                Series(
+                    r["names"][a],
+                    [r["table"][a][mode]["processing_exposure"]["mean"] for mode in r["modes"]],
+                    [r["table"][a][mode]["deadline_success_rate"]["mean"] for mode in r["modes"]],
+                )
+                for a in r["algorithms"]
+            ],
+        )
+    ]
+    return Report(
+        KIND_TITLES["simulation.security"],
+        f"{len(r['algorithms'])} algorithms × {len(r['modes'])} modes, {reps} workloads",
+        "",
+        summary,
+        tables,
+        figures,
+        caveats=r.get("notes", []),
+    )

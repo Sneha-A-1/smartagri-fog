@@ -1,0 +1,2249 @@
+{
+ "kind": "simulation.security",
+ "title": "Security-aware scheduling",
+ "data_origin": "synthetic",
+ "params": {
+  "stress": "normal",
+  "farms": 4,
+  "gateways_per_farm": 2,
+  "edge_per_farm": 1,
+  "fog_nodes": 2,
+  "cloud_nodes": 1,
+  "duration_s": 900.0,
+  "intensity": 20.0,
+  "window_s": 5.0,
+  "mtbf_edge_s": 0.0,
+  "mtbf_fog_s": 0.0,
+  "mttr_s": 300.0,
+  "wan_bandwidth_mbps": 50.0,
+  "wan_latency_ms": 100.0,
+  "algorithms": [
+   "aura",
+   "mct",
+   "edge_ward"
+  ],
+  "modes": [
+   "none",
+   "encrypt",
+   "strict",
+   "adaptive"
+  ],
+  "replications": 10,
+  "base_seed": 1,
+  "security": {
+   "trust": {
+    "edge": "farm",
+    "neighbour_edge": "cooperative",
+    "fog": "cooperative",
+    "cloud": "public"
+   },
+   "sensitivity": {
+    "irrigation_decision": "internal",
+    "soil_moisture_analysis": "internal",
+    "leaf_disease_detection": "private",
+    "sensor_aggregation": "open",
+    "yield_prediction": "private"
+   },
+   "aes_mbps": {
+    "edge": 30.0
+   }
+  },
+  "measure_aes": true
+ },
+ "algorithms": [
+  "aura",
+  "mct",
+  "edge_ward"
+ ],
+ "names": {
+  "aura": "AURA (proposed)",
+  "mct": "Minimum Completion Time",
+  "edge_ward": "Edge-ward"
+ },
+ "modes": [
+  "none",
+  "encrypt",
+  "strict",
+  "adaptive"
+ ],
+ "mode_names": {
+  "none": "Unaware",
+  "encrypt": "Encrypt in transit",
+  "strict": "Trusted nodes only (+ encryption)",
+  "adaptive": "Trusted first, deadline fallback (+ encryption)"
+ },
+ "metrics": {
+  "deadline_success_rate": {
+   "label": "Deadlines met",
+   "unit": "%",
+   "higher_is_better": true
+  },
+  "urgent_deadline_success_rate": {
+   "label": "Urgent deadlines met",
+   "unit": "%",
+   "higher_is_better": true
+  },
+  "mean_response_s": {
+   "label": "Mean response time",
+   "unit": "s",
+   "higher_is_better": false
+  },
+  "energy_dynamic_j": {
+   "label": "Dynamic energy",
+   "unit": "J",
+   "higher_is_better": false
+  },
+  "processing_exposure": {
+   "label": "Sensitive tasks processed on less-trusted nodes",
+   "unit": "%",
+   "higher_is_better": false
+  },
+  "transit_plain": {
+   "label": "Sensitive tasks sent in clear over less-trusted links",
+   "unit": "%",
+   "higher_is_better": false
+  },
+  "unplaced": {
+   "label": "Sensitive tasks with no trusted node available",
+   "unit": "%",
+   "higher_is_better": false
+  },
+  "crypto_s_total": {
+   "label": "Encryption time, all tasks",
+   "unit": "s",
+   "higher_is_better": false
+  },
+  "open_deadline_met": {
+   "label": "Deadlines met, open tasks",
+   "unit": "%",
+   "higher_is_better": true
+  },
+  "internal_deadline_met": {
+   "label": "Deadlines met, internal tasks",
+   "unit": "%",
+   "higher_is_better": true
+  },
+  "private_deadline_met": {
+   "label": "Deadlines met, private tasks",
+   "unit": "%",
+   "higher_is_better": true
+  }
+ },
+ "table": {
+  "aura": {
+   "none": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 2.4731647523758595,
+     "std": 0.13919729150847546,
+     "ci_low": 2.3735890086028597,
+     "ci_high": 2.5727404961488594,
+     "half_width": 0.09957574377299969
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 9112.825073145958,
+     "std": 735.752166370923,
+     "ci_low": 8586.49967984964,
+     "ci_high": 9639.150466442276,
+     "half_width": 526.3253932963171
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 5.52764,
+     "std": 0.5814266194265427,
+     "ci_low": 5.111712452478045,
+     "ci_high": 5.943567547521955,
+     "half_width": 0.4159275475219547
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 32.28613,
+     "std": 1.543533641464718,
+     "ci_low": 31.181952549980167,
+     "ci_high": 33.39030745001983,
+     "half_width": 1.104177450019834
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "encrypt": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 2.474603977789667,
+     "std": 0.13882823119177445,
+     "ci_low": 2.375292243862939,
+     "ci_high": 2.573915711716395,
+     "half_width": 0.09931173392672789
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 9113.025451474057,
+     "std": 735.3354109343837,
+     "ci_low": 8586.998187057368,
+     "ci_high": 9639.052715890746,
+     "half_width": 526.027264416688
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 5.560499999999999,
+     "std": 0.6082587881266766,
+     "ci_low": 5.125377875296234,
+     "ci_high": 5.995622124703765,
+     "half_width": 0.4351221247037654
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 5.0670608999999995,
+     "std": 0.5880116707909142,
+     "ci_low": 4.64642269050837,
+     "ci_high": 5.487699109491629,
+     "half_width": 0.42063820949162944
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "strict": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 95.20343,
+     "std": 1.960972526891241,
+     "ci_low": 93.8006347604696,
+     "ci_high": 96.60622523953039,
+     "half_width": 1.4027952395303942
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 94.55968,
+     "std": 2.2451898815022293,
+     "ci_low": 92.95356791305193,
+     "ci_high": 96.16579208694807,
+     "half_width": 1.6061120869480778
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 6.099744683655335,
+     "std": 1.4029068692946787,
+     "ci_low": 5.0961655662717025,
+     "ci_high": 7.103323801038968,
+     "half_width": 1.0035791173836328
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 14463.47174073566,
+     "std": 1969.7836366629358,
+     "ci_low": 13054.373412980818,
+     "ci_high": 15872.570068490502,
+     "half_width": 1409.0983277548416
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0649048,
+     "std": 0.01365095584606115,
+     "ci_low": 0.05513949446241954,
+     "ci_high": 0.07467010553758047,
+     "half_width": 0.009765305537580461
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 96.89338000000001,
+     "std": 1.6877692810992342,
+     "ci_low": 95.68602258908052,
+     "ci_high": 98.10073741091949,
+     "half_width": 1.2073574109194811
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 65.48194000000001,
+     "std": 12.510739987280264,
+     "ci_low": 56.53229575129573,
+     "ci_high": 74.4315842487043,
+     "half_width": 8.949644248704281
+    }
+   },
+   "adaptive": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 99.95279,
+     "std": 0.042355885069255965,
+     "ci_low": 99.9224904251072,
+     "ci_high": 99.98308957489279,
+     "half_width": 0.030299574892792017
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 99.94640000000001,
+     "std": 0.048066481737970956,
+     "ci_low": 99.91201531034304,
+     "ci_high": 99.98078468965699,
+     "half_width": 0.03438468965697036
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 3.5204408993806253,
+     "std": 0.4108567376824251,
+     "ci_low": 3.2265316947149247,
+     "ci_high": 3.814350104046326,
+     "half_width": 0.2939092046657006
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 12873.298451943714,
+     "std": 1522.4644887492034,
+     "ci_low": 11784.192965821874,
+     "ci_high": 13962.403938065554,
+     "half_width": 1089.10548612184
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 2.9987500000000002,
+     "std": 0.8023745623668121,
+     "ci_low": 2.4247658156357117,
+     "ci_high": 3.572734184364289,
+     "half_width": 0.5739841843642888
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 2.0764164000000003,
+     "std": 0.5796112477043367,
+     "ci_low": 1.6617874911764294,
+     "ci_high": 2.491045308823571,
+     "half_width": 0.41462890882357084
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 99.98080999999999,
+     "std": 0.028691053580436544,
+     "ci_low": 99.96028565668165,
+     "ci_high": 100.00133434331833,
+     "half_width": 0.020524343318339643
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 99.521,
+     "std": 0.452030817533495,
+     "ci_low": 99.19763663296585,
+     "ci_high": 99.84436336703415,
+     "half_width": 0.32336336703415103
+    }
+   }
+  },
+  "mct": {
+   "none": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 1.1707291587893758,
+     "std": 0.15658966453985307,
+     "ci_low": 1.0587116608571623,
+     "ci_high": 1.2827466567215893,
+     "half_width": 0.11201749793221359
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 7754.6537209905855,
+     "std": 1032.6028705015815,
+     "ci_low": 7015.974126452147,
+     "ci_high": 8493.333315529024,
+     "half_width": 738.6795945384383
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 7.45158,
+     "std": 0.5291154942186276,
+     "ci_low": 7.073073577154624,
+     "ci_high": 7.830086422845376,
+     "half_width": 0.37850642284537656
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 14.54623,
+     "std": 1.9962290544646648,
+     "ci_low": 13.11821375998941,
+     "ci_high": 15.974246240010588,
+     "half_width": 1.428016240010588
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "encrypt": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 1.1719969324219985,
+     "std": 0.1567045878747617,
+     "ci_low": 1.059897223288501,
+     "ci_high": 1.2840966415554962,
+     "half_width": 0.11209970913349766
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 7754.4486439984685,
+     "std": 1032.530209534374,
+     "ci_low": 7015.821027984716,
+     "ci_high": 8493.07626001222,
+     "half_width": 738.627616013752
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 7.45158,
+     "std": 0.5291154942186276,
+     "ci_low": 7.073073577154624,
+     "ci_high": 7.830086422845376,
+     "half_width": 0.37850642284537656
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 4.281014300000001,
+     "std": 0.3971817012132831,
+     "ci_low": 3.9968876271119016,
+     "ci_high": 4.5651409728881,
+     "half_width": 0.2841266728880992
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "strict": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 97.86848,
+     "std": 0.9903759171816204,
+     "ci_low": 97.1600077481371,
+     "ci_high": 98.5769522518629,
+     "half_width": 0.7084722518629032
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 97.58609,
+     "std": 1.1160569285061905,
+     "ci_low": 96.78771096873669,
+     "ci_high": 98.38446903126331,
+     "half_width": 0.7983790312633118
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 4.580309111426243,
+     "std": 1.5867142121618218,
+     "ci_low": 3.4452421419544814,
+     "ci_high": 5.715376080898005,
+     "half_width": 1.1350669694717617
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 14640.514844608018,
+     "std": 1939.3193879841247,
+     "ci_low": 13253.209327530772,
+     "ci_high": 16027.820361685264,
+     "half_width": 1387.3055170772463
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 67.04249,
+     "std": 12.725679694351191,
+     "ci_low": 57.93908714747522,
+     "ci_high": 76.14589285252478,
+     "half_width": 9.10340285252478
+    }
+   },
+   "adaptive": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 99.95971999999999,
+     "std": 0.05232311577538639,
+     "ci_low": 99.92229029778817,
+     "ci_high": 99.99714970221181,
+     "half_width": 0.03742970221182528
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 99.95429,
+     "std": 0.05948380638646414,
+     "ci_low": 99.91173784830802,
+     "ci_high": 99.99684215169198,
+     "half_width": 0.042552151691979054
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 2.9113106699317237,
+     "std": 0.4537567628668189,
+     "ci_low": 2.5867126359840515,
+     "ci_high": 3.235908703879396,
+     "half_width": 0.3245980339476721
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 13291.795994178497,
+     "std": 1539.3788620680425,
+     "ci_low": 12190.59069429286,
+     "ci_high": 14393.001294064135,
+     "half_width": 1101.2052998856375
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 2.49455,
+     "std": 0.7691623932709024,
+     "ci_low": 1.9443243701607356,
+     "ci_high": 3.044775629839264,
+     "half_width": 0.5502256298392643
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 1.6872090999999998,
+     "std": 0.5538170976832715,
+     "ci_low": 1.2910322145276414,
+     "ci_high": 2.083385985472358,
+     "half_width": 0.3961768854723584
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 99.40473999999999,
+     "std": 0.7575308548171474,
+     "ci_low": 98.86283507152068,
+     "ci_high": 99.9466449284793,
+     "half_width": 0.5419049284793074
+    }
+   }
+  },
+  "edge_ward": {
+   "none": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 1.7574955989442191,
+     "std": 0.10897137831944362,
+     "ci_low": 1.6795421709102631,
+     "ci_high": 1.8354490269781751,
+     "half_width": 0.07795342803395595
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 10024.553353001007,
+     "std": 467.77525059310153,
+     "ci_low": 9689.927097047073,
+     "ci_high": 10359.17960895494,
+     "half_width": 334.6262559539334
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 48.13874,
+     "std": 7.576793672963958,
+     "ci_low": 42.71862832093039,
+     "ci_high": 53.558851679069605,
+     "half_width": 5.420111679069605
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 48.13874,
+     "std": 7.576793672963958,
+     "ci_low": 42.71862832093039,
+     "ci_high": 53.558851679069605,
+     "half_width": 5.420111679069605
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "encrypt": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 1.7581852042942163,
+     "std": 0.10910131485825465,
+     "ci_low": 1.680138825259884,
+     "ci_high": 1.8362315833285487,
+     "half_width": 0.07804637903433236
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 10023.071160437063,
+     "std": 468.8718472752452,
+     "ci_low": 9687.660446473494,
+     "ci_high": 10358.481874400632,
+     "half_width": 335.4107139635694
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 48.12573999999999,
+     "std": 7.598143091162323,
+     "ci_low": 42.69035586718373,
+     "ci_high": 53.56112413281625,
+     "half_width": 5.435384132816262
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 3.3372453999999996,
+     "std": 0.4872582499116186,
+     "ci_low": 2.9886818459345434,
+     "ci_high": 3.6858089540654557,
+     "half_width": 0.34856355406545636
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    }
+   },
+   "strict": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 97.86848,
+     "std": 0.9903759171816204,
+     "ci_low": 97.1600077481371,
+     "ci_high": 98.5769522518629,
+     "half_width": 0.7084722518629032
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 97.58609,
+     "std": 1.1160569285061905,
+     "ci_low": 96.78771096873669,
+     "ci_high": 98.38446903126331,
+     "half_width": 0.7983790312633118
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 4.780377274256241,
+     "std": 1.5788406237141466,
+     "ci_low": 3.650942730655295,
+     "ci_high": 5.909811817857188,
+     "half_width": 1.1294345436009463
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 15486.751855211343,
+     "std": 1960.8353701532117,
+     "ci_low": 14084.054731700699,
+     "ci_high": 16889.448978721986,
+     "half_width": 1402.6971235106446
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 0.0040571999999999995,
+     "std": 0.0014640801283475648,
+     "ci_low": 0.003009860169292152,
+     "ci_high": 0.005104539830707847,
+     "half_width": 0.0010473398307078476
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 67.04249,
+     "std": 12.725679694351191,
+     "ci_low": 57.93908714747522,
+     "ci_high": 76.14589285252478,
+     "half_width": 9.10340285252478
+    }
+   },
+   "adaptive": {
+    "deadline_success_rate": {
+     "n": 10,
+     "mean": 99.95971999999999,
+     "std": 0.05232311577538639,
+     "ci_low": 99.92229029778817,
+     "ci_high": 99.99714970221181,
+     "half_width": 0.03742970221182528
+    },
+    "urgent_deadline_success_rate": {
+     "n": 10,
+     "mean": 99.95429,
+     "std": 0.05948380638646414,
+     "ci_low": 99.91173784830802,
+     "ci_high": 99.99684215169198,
+     "half_width": 0.042552151691979054
+    },
+    "mean_response_s": {
+     "n": 10,
+     "mean": 3.112386190920467,
+     "std": 0.44264403251261947,
+     "ci_low": 2.795737725375861,
+     "ci_high": 3.4290346564650727,
+     "half_width": 0.3166484655446058
+    },
+    "energy_dynamic_j": {
+     "n": 10,
+     "mean": 13997.405251582846,
+     "std": 1515.3242799838413,
+     "ci_low": 12913.407563111381,
+     "ci_high": 15081.402940054311,
+     "half_width": 1083.9976884714658
+    },
+    "processing_exposure": {
+     "n": 10,
+     "mean": 2.49455,
+     "std": 0.7691623932709024,
+     "ci_low": 1.9443243701607356,
+     "ci_high": 3.044775629839264,
+     "half_width": 0.5502256298392643
+    },
+    "transit_plain": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "unplaced": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "crypto_s_total": {
+     "n": 10,
+     "mean": 1.6921515999999996,
+     "std": 0.552542008845421,
+     "ci_low": 1.2968868581335236,
+     "ci_high": 2.0874163418664757,
+     "half_width": 0.39526474186647603
+    },
+    "open_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "internal_deadline_met": {
+     "n": 10,
+     "mean": 100.0,
+     "std": 0.0,
+     "ci_low": 100.0,
+     "ci_high": 100.0,
+     "half_width": 0.0
+    },
+    "private_deadline_met": {
+     "n": 10,
+     "mean": 99.40473999999999,
+     "std": 0.7575308548171474,
+     "ci_low": 98.86283507152068,
+     "ci_high": 99.9466449284793,
+     "half_width": 0.5419049284793074
+    }
+   }
+  }
+ },
+ "tests": {
+  "aura": {
+   "deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0078125,
+      "p_holm": 0.015625,
+      "a12": 0.9,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "urgent_deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0078125,
+      "p_holm": 0.015625,
+      "a12": 0.9,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "mean_response_s": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.01953125,
+      "p_holm": 0.01953125,
+      "a12": 0.53,
+      "magnitude": "negligible",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "energy_dynamic_j": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.4921875,
+      "p_holm": 0.4921875,
+      "a12": 0.51,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.99,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "processing_exposure": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.4375,
+      "p_holm": 0.4375,
+      "a12": 0.545,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     }
+    ]
+   },
+   "open_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "internal_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.125,
+      "p_holm": 0.25,
+      "a12": 0.7,
+      "magnitude": "medium",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "private_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.03125,
+      "p_holm": 0.0625,
+      "a12": 0.8,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   }
+  },
+  "mct": {
+   "deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "urgent_deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "mean_response_s": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.56,
+      "magnitude": "small",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "energy_dynamic_j": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.083984375,
+      "p_holm": 0.083984375,
+      "a12": 0.47,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "processing_exposure": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     }
+    ]
+   },
+   "open_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "internal_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "private_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   }
+  },
+  "edge_ward": {
+   "deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "urgent_deadline_success_rate": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "mean_response_s": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.00390625,
+      "p_holm": 0.005859375,
+      "a12": 0.54,
+      "magnitude": "negligible",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "energy_dynamic_j": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.130859375,
+      "p_holm": 0.130859375,
+      "a12": 0.48,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     }
+    ]
+   },
+   "processing_exposure": {
+    "reference": "none",
+    "higher_is_better": false,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 0.1953125,
+      "p_holm": 0.1953125,
+      "a12": 0.53,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 0.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "worse"
+     }
+    ]
+   },
+   "open_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "internal_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   },
+   "private_deadline_met": {
+    "reference": "none",
+    "higher_is_better": true,
+    "n": 10,
+    "rows": [
+     {
+      "other": "encrypt",
+      "p_value": 1.0,
+      "p_holm": 1.0,
+      "a12": 0.5,
+      "magnitude": "negligible",
+      "significant": false,
+      "outcome": "no significant difference"
+     },
+     {
+      "other": "strict",
+      "p_value": 0.001953125,
+      "p_holm": 0.005859375,
+      "a12": 1.0,
+      "magnitude": "large",
+      "significant": true,
+      "outcome": "better"
+     },
+     {
+      "other": "adaptive",
+      "p_value": 0.0625,
+      "p_holm": 0.125,
+      "a12": 0.75,
+      "magnitude": "large",
+      "significant": false,
+      "outcome": "no significant difference"
+     }
+    ]
+   }
+  }
+ },
+ "price": {
+  "aura": {
+   "encrypt": {
+    "deadline_points": 0.0,
+    "private_deadline_points": 0.0,
+    "exposure_points": 0.0329
+   },
+   "strict": {
+    "deadline_points": -4.7966,
+    "private_deadline_points": -34.5181,
+    "exposure_points": -5.5276
+   },
+   "adaptive": {
+    "deadline_points": -0.0472,
+    "private_deadline_points": -0.479,
+    "exposure_points": -2.5289
+   }
+  },
+  "mct": {
+   "encrypt": {
+    "deadline_points": 0.0,
+    "private_deadline_points": 0.0,
+    "exposure_points": 0.0
+   },
+   "strict": {
+    "deadline_points": -2.1315,
+    "private_deadline_points": -32.9575,
+    "exposure_points": -7.4516
+   },
+   "adaptive": {
+    "deadline_points": -0.0403,
+    "private_deadline_points": -0.5953,
+    "exposure_points": -4.957
+   }
+  },
+  "edge_ward": {
+   "encrypt": {
+    "deadline_points": 0.0,
+    "private_deadline_points": 0.0,
+    "exposure_points": -0.013
+   },
+   "strict": {
+    "deadline_points": -2.1315,
+    "private_deadline_points": -32.9575,
+    "exposure_points": -48.1387
+   },
+   "adaptive": {
+    "deadline_points": -0.0403,
+    "private_deadline_points": -0.5953,
+    "exposure_points": -45.6442
+   }
+  }
+ },
+ "decisions": {
+  "aura": {
+   "none": {},
+   "encrypt": {},
+   "strict": {},
+   "adaptive": {
+    "trusted": 26282,
+    "untrusted_for_deadline": 1181,
+    "other_trusted": 11129,
+    "trusted_late": 278
+   }
+  },
+  "mct": {
+   "none": {},
+   "encrypt": {},
+   "strict": {},
+   "adaptive": {
+    "trusted": 37993,
+    "untrusted_for_deadline": 983,
+    "trusted_late": 278
+   }
+  },
+  "edge_ward": {
+   "none": {},
+   "encrypt": {},
+   "strict": {},
+   "adaptive": {
+    "trusted": 37825,
+    "untrusted_for_deadline": 983,
+    "other_trusted": 168,
+    "trusted_late": 278
+   }
+  }
+ },
+ "crypto_ms_per_encrypted_task": {
+  "aura": {
+   "none": null,
+   "encrypt": {
+    "n": 10,
+    "mean": 3.981420000000001,
+    "std": 0.3363501145466663,
+    "ci_low": 3.740809622735019,
+    "ci_high": 4.222030377264983,
+    "half_width": 0.24061037726498186
+   },
+   "strict": {
+    "n": 10,
+    "mean": 0.07698999999999999,
+    "std": 0.0022397668529459827,
+    "ci_low": 0.07538776731398089,
+    "ci_high": 0.07859223268601909,
+    "half_width": 0.0016022326860190908
+   },
+   "adaptive": {
+    "n": 10,
+    "mean": 2.40257,
+    "std": 0.6801481685796281,
+    "ci_low": 1.916021310523263,
+    "ci_high": 2.889118689476737,
+    "half_width": 0.4865486894767368
+   }
+  },
+  "mct": {
+   "none": null,
+   "encrypt": {
+    "n": 10,
+    "mean": 7.58996,
+    "std": 0.8771354034583256,
+    "ci_low": 6.9624951316647214,
+    "ci_high": 8.217424868335279,
+    "half_width": 0.6274648683352785
+   },
+   "strict": null,
+   "adaptive": {
+    "n": 10,
+    "mean": 17.163900000000005,
+    "std": 3.744889033148481e-15,
+    "ci_low": 17.1639,
+    "ci_high": 17.16390000000001,
+    "half_width": 2.678932231956571e-15
+   }
+  },
+  "edge_ward": {
+   "none": null,
+   "encrypt": {
+    "n": 10,
+    "mean": 1.7825099999999998,
+    "std": 0.20995838450088677,
+    "ci_low": 1.6323148196808464,
+    "ci_high": 1.9327051803191533,
+    "half_width": 0.15019518031915352
+   },
+   "strict": {
+    "n": 10,
+    "mean": 0.00223,
+    "std": 0.0007631076813486635,
+    "ci_low": 0.0016841056501479723,
+    "ci_high": 0.002775894349852028,
+    "half_width": 0.0005458943498520279
+   },
+   "adaptive": {
+    "n": 10,
+    "mean": 0.8904500000000001,
+    "std": 0.2613473731347695,
+    "ci_low": 0.7034933517707506,
+    "ci_high": 1.0774066482292497,
+    "half_width": 0.18695664822924954
+   }
+  }
+ },
+ "model": {
+  "trust": {
+   "edge": "farm",
+   "neighbour_edge": "cooperative",
+   "fog": "cooperative",
+   "cloud": "public"
+  },
+  "sensitivity": {
+   "irrigation_decision": "internal",
+   "soil_moisture_analysis": "internal",
+   "leaf_disease_detection": "private",
+   "sensor_aggregation": "open",
+   "yield_prediction": "private"
+  },
+  "aes_mbps": {
+   "edge": 30.0,
+   "fog": 8133.156029825356,
+   "cloud": 8133.156029825356
+  },
+  "aes_measured_here_mbps": 8133.2,
+  "aes_sources": {
+   "edge": "Raspberry Pi 4 AES-256 in OpenSSL's benchmark, about 30 MB/s (github.com/openssl/openssl/issues/11377)",
+   "fog_cloud": "measured on this computer (AES-256-GCM, cryptography library)"
+  }
+ },
+ "tasks_per_run": {
+  "min": 4208,
+  "max": 4554
+ },
+ "notes": [
+  "Simulated: trust levels, task sensitivities and the workload are modelling assumptions (listed with the results and editable); only the fog and cloud AES-GCM speed is measured on this computer.",
+  "Exposure in processing means a task ran on a node less trusted than its sensitivity requires; encryption in transit cannot prevent it, because that node must decrypt the data to process it.",
+  "Exposure in transit counts sensitive data crossing a link less trusted than it requires without encryption (a link is as trusted as the less trusted of its two ends).",
+  "Encryption time is added to the transfer: bytes ÷ the encrypting device's AES speed plus bytes ÷ the decrypting device's, for inputs and results. Key exchange and TLS handshakes are not modelled.",
+  "Tasks with no trusted node available in the strict mode fail and count as missed deadlines.",
+  "Batch windows (Min-Min, Max-Min, metaheuristics and AURA's strategic tier) see only trusted nodes in the strict and adaptive modes; the deadline fallback applies to online decisions."
+ ],
+ "environment": {
+  "core_version": "0.1.0",
+  "python": "3.12.13"
+ },
+ "runtime_s": 106.63764206500002
+}

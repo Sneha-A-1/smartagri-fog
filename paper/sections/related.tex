@@ -1,0 +1,33 @@
+\section{Related work}\label{sec:related}
+
+\emph{Fog and edge simulators.} CloudSim~\cite{calheiros2011cloudsim} established discrete-event simulation of cloud
+data centres in Java, and iFogSim~\cite{gupta2017ifogsim} extended it to hierarchical fog topologies with sensors,
+actuators, application modules described as directed graphs, built-in cloud-only and edge-ward placement, and a
+graphical topology editor. iFogSim2~\cite{mahmud2022ifogsim2} added mobility, clustering of fog nodes and microservice
+management. EdgeCloudSim~\cite{sonmez2018edgecloudsim} models wireless and wide-area networks and device mobility for
+offloading studies. YAFS~\cite{lera2019yafs} is a Python simulator built around complex-network topologies and
+placement and routing policies. FogNetSim++~\cite{qayyum2018fognetsim} builds on OMNeT++ for detailed network models,
+and PureEdgeSim~\cite{mechalikh2021pureedgesim} targets cloud, edge and mist environments with energy and mobility models.
+FogTorch~\cite{brogi2017fogtorch} enumerates QoS-aware deployments of IoT applications. These tools are general purpose and
+some model networks or mobility in more depth than \sys{}, which has no link contention and no mobility. \sys{} is
+complementary: it trades generality for an agricultural domain (task classes, crop and weather models, data retrieval,
+stress scenarios with early warnings, data freshness), and it places the simulator next to data acquisition, machine
+learning and statistics in one reproducible workflow. The iFogSim reproduction in Section~\ref{sec:eeg} shows that
+results from the two can be related.
+
+\emph{Agricultural IoT platforms.} FarmBeats~\cite{vasisht2017farmbeats} demonstrated an end-to-end IoT platform for
+data-driven agriculture with sensors, drones, a weather-aware gateway and cloud services, deployed on real farms. Reviews
+of smart farming~\cite{wolfert2017bigdata,tzounis2017iotagri} and of deep learning in
+agriculture~\cite{kamilaris2018deep} describe many such systems and models. Their focus is operating a farm; ours is
+designing and comparing the computing that supports it before deployment.
+
+\emph{Scheduling and data freshness.} List heuristics such as MCT, Min-Min and Max-Min~\cite{braun2001heuristics}, DAG
+schedulers such as HEFT and CPOP~\cite{topcuoglu2002heft}, metaheuristics and reinforcement
+learning~\cite{mnih2015dqn,schulman2017ppo} are standard baselines for fog placement and are all available in the toolkit.
+Age of Information~\cite{kaul2012aoi,yates2021aoi} is well studied for status updates; \sys{} uses it to define an effective
+deadline per task, and AURA combines it with reservation driven by imperfect weather warnings.
+
+\emph{Reproducible evaluation.} Guidance on comparing randomised algorithms~\cite{arcuri2011practical} and
+classifiers~\cite{demsar2006statistical,nadeau2003inference} recommends many seeded runs, paired designs, non-parametric
+tests, multiple-comparison corrections and effect sizes. \sys{} makes these the default rather than an extra step, and
+binds every reported number to its parameters, versions and data fingerprints.

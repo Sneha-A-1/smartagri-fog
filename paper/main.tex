@@ -1,0 +1,79 @@
+\documentclass[conference]{IEEEtran}
+% SmartAgri-Fog platform paper. Build: latexmk -pdf main.tex (or upload the folder to Overleaf).
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{aurablue}{HTML}{257DE0}
+\definecolor{softgray}{HTML}{6B6B6B}
+\definecolor{layerA}{HTML}{E8F1FC}
+\definecolor{layerB}{HTML}{FDEBDD}
+\definecolor{layerC}{HTML}{DDF5EE}
+\definecolor{layerD}{HTML}{FDF3D6}
+\definecolor{layerE}{HTML}{F3F3F3}
+
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, breaklines=true, frame=single,
+  keywordstyle=\bfseries, language=Python, captionpos=t, belowcaptionskip=4pt, showstringspaces=false, xleftmargin=2pt, xrightmargin=2pt}
+
+\newcommand{\sys}{SmartAgri-Fog}
+\newcommand{\aura}{AURA}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+\begin{document}
+
+\title{SmartAgri-Fog: A Toolkit for Modelling, Simulation and Evaluation of Cloud--Fog--Edge Resource
+Management and Data Intelligence in Smart Agriculture}
+
+\author{
+\IEEEauthorblockN{Sneha\textsuperscript{*}}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Graphic Era (Deemed to be University),}
+Dehradun, India \\
+snehaji7456@gmail.com}
+\and
+\IEEEauthorblockN{Prabh Deep Singh\textsuperscript{}}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Graphic Era (Deemed to be University),}
+Dehradun, India \\
+ssingh.prabhdeep@gmail.com}
+\and
+\IEEEauthorblockN{Vikas Tripathi\textsuperscript{}}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
+\textit{Graphic Era (Deemed to be University),}
+Dehradun, India \\
+vikastripathi.cse@geu.ac.in}
+}
+
+\maketitle
+\begingroup\renewcommand\thefootnote{}\footnotetext{\textsuperscript{*}Corresponding author: Sneha
+(snehaji7456@gmail.com).}\endgroup
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/concepts}
+\input{sections/architecture}
+\input{sections/design}
+\input{sections/aura}
+\input{sections/casestudies}
+\input{sections/footprint}
+\input{sections/related}
+\input{sections/conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

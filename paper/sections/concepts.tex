@@ -1,0 +1,38 @@
+\section{Cloud--fog--edge computing for agriculture: concepts}\label{sec:concepts}
+
+\subsection{Layers}
+We use four layers, as in most fog literature~\cite{bonomi2012fog,gupta2017ifogsim}.
+\emph{IoT gateways} on each farm collect sensor readings and drive actuators; they have no spare compute and are
+the sources and sinks of tasks. \emph{Edge devices} (a Raspberry-Pi-class computer per farm) offer a few slow
+cores within one wireless hop. \emph{Fog servers} serve a region of several farms over a wired or cellular link.
+The \emph{cloud} is fast and elastic but reached over a high-latency wide-area link that may fail, and it charges
+for use. Edge and fog nodes draw power and cost nothing per use; the cloud is charged per busy core-second.
+
+\subsection{Agricultural tasks}
+Agricultural workloads mix very different tasks. An irrigation decision is short and must reach a valve within
+seconds; a leaf-disease check carries an image and tolerates tens of seconds; sensor aggregation and yield
+prediction can wait for minutes. Each task in \sys{} therefore has a class, a priority (critical, high, medium or
+low), a length in million instructions (MI), input and output sizes, a memory need, a relative deadline $D$, and
+whether its result must return to the gateway to drive an actuator.
+
+\subsection{Data freshness and the effective deadline}
+A deadline alone does not capture whether a decision is still valid. An irrigation decision computed in time from
+a soil reading taken ten minutes earlier may still be wrong. The Age of Information (AoI)~\cite{kaul2012aoi,
+yates2021aoi} measures how old the newest data behind a decision are. In \sys{} every task carries the timestamp
+$t_d$ of its newest input reading and a freshness bound $\Phi$ for its class. A task that arrives at time $a$ has
+the \emph{effective deadline}
+\begin{equation}
+  D_{\mathrm{eff}} = \min\left(a + D,\; t_d + \Phi\right). \label{eq:deff}
+\end{equation}
+A result delivered after $t_d+\Phi$ is a \emph{stale decision}. A task is worth its priority weight $w$
+(critical 4, high 2, medium 1, low 0.5) if it is delivered by $D_{\mathrm{eff}}$; its value then halves every
+deadline length and is zero after three. The \emph{decision value} of a run is the value delivered divided by the
+maximum possible value.
+
+\subsection{Honest capability status and data origin}
+A research platform that grows over several years mixes finished, approximate and intended parts. \sys{} makes this
+visible. Every component carries a \emph{capability status}: \emph{implemented} (the code runs as described),
+\emph{simulated} (it runs, but on a stand-in such as a synthetic signal), \emph{needs integration} or
+\emph{planned} (listed in the catalogue, refused if run). Every result carries a \emph{data origin}: \emph{real}
+(measured), \emph{synthetic} (generated) or \emph{derived} (computed from real data). Both are shown as badges
+wherever results appear and are copied into every exported report.

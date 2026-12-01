@@ -96,7 +96,7 @@ From the leaf pixels, 58 measurements are taken in four families:
 
 - **Caching.** The measurements are stored next to the archive, keyed by its SHA-256. Later runs and re-training skip this step.
 - **Speed.** On the development machine, measuring 685 PlantVillage photos took about 9 seconds.
-- **Why not a deep network?** A pre-trained convolutional network usually classifies better. It needs downloaded weights, more memory and often a GPU. It remains *planned* (the CNN, ResNet and EfficientNet entries in the catalogue).
+- **What about deep networks?** They are on the **Deep models** tab: a small CNN, and ImageNet ResNet-18 and EfficientNet-B0 (frozen or fine-tuned), compared with these measurements on the same leaf-grouped folds. They need PyTorch (`uv sync --group deep`) and more time and memory. On the PlantVillage tomato sample, fine-tuned ResNet-18 reached a macro F1 of 0.934 against 0.822 for the measurements (see [Deep models](#deep-models-phase-7f) below and `docs/data/leaf-deep-plantvillage-tomato.json`).
 
 ## How the models are compared
 

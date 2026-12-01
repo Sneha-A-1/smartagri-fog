@@ -1,0 +1,37 @@
+\section{Toolkit performance}\label{sec:footprint}
+
+Following the execution-footprint analysis of iFogSim~\cite{gupta2017ifogsim}, we measured how the toolkit's run time and
+memory grow with the simulated system. \emph{Set-up:} the normal scenario for 30 simulated minutes, with 1 to 32 farms
+(two gateways and one edge device per farm, one fog server per two farms, one cloud server) at intensities 20 and 100,
+under edge-ward, MCT and AURA, two seeds each (72 runs). Each run was a separate process, so the peak resident memory is
+per run; runs were sequential on an otherwise idle machine with an Intel Xeon processor at 2.10\,GHz (2 logical CPUs),
+8\,GB of RAM, Linux and Python 3.12. The script and raw measurements are part of the repository.
+
+Fig.~\ref{fig:footprint} and Table~\ref{tab:footprint} show the results. The largest configuration, 32 farms at intensity
+100, has 113 nodes and about 349,000 tasks in 30 simulated minutes. It took 17.7\,s with edge-ward, 53.8\,s with MCT and
+100.3\,s with AURA, that is about 51, 154 and 288\,$\mu$s of computer time per simulated task. Generating the workload took
+under 3\,s in every configuration. Edge-ward's cost grows roughly linearly with the number of tasks, whereas MCT and AURA
+estimate a completion time on every eligible node, so their cost per task also grows with the number of nodes. AURA
+carries a fixed cost of about 2\,s per run at small sizes, from running NSGA-II in each of the 360 five-second windows.
+After start-up (Python, the scientific libraries and the 116 plugins) a process used about 143\,MB; peak memory rose
+from 146\,MB in the smallest configuration to 458\,MB in the largest, because the engine keeps every task's record for the metrics. Memory did not depend on the
+policy. Studies of the size used in Section~\ref{sec:cases} (four farms, tens of thousands of tasks per run) therefore run
+in seconds per simulation and well within the 8\,GB laptops the toolkit targets; at the per-simulation run times reported in
+Section~\ref{sec:auraeval}, the 1,950-simulation AURA evaluation needs a few hours of computing on one laptop rather than a
+cluster.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/footprint.pdf}
+\caption{Toolkit footprint against the number of tasks per run (1--32 farms, 30 simulated minutes, mean of two seeds).
+(a) Simulation time; (b) peak resident memory of the process.}
+\label{fig:footprint}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Footprint at intensity 100 (30 simulated minutes, mean of two seeds).}
+\label{tab:footprint}
+\scriptsize
+\input{tables/footprint}
+\end{table}

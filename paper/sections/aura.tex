@@ -1,0 +1,98 @@
+\section{AURA: an Age- and Urgency-aware Reliable Allocation scheduler}\label{sec:aura}
+
+AURA is the scheduler proposed in this work and the main user of the toolkit's freshness, scenario and
+reliability features. It is a hybrid policy with three mechanisms (Fig.~\ref{fig:aura}). Everything below runs in
+the simulator on synthetic workloads.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, node distance=0.35cm and 0.3cm,
+  blk/.style={draw=black!50, rounded corners=2pt, align=center, fill=white, text width=2.35cm, minimum height=0.8cm},
+  hl/.style={blk, draw=aurablue, fill=aurablue!10},
+  arr/.style={-{Stealth[length=4pt]}, black!60}]
+\node[blk] (arr) {Task arrives at gateway\\(class, $t_d$, $\Phi$)};
+\node[blk, below left=0.45cm and -0.6cm of arr] (urg) {Critical or high?\\yes: Tier 1};
+\node[blk, below right=0.45cm and -0.6cm of arr] (str) {Medium or low:\\wait for window};
+\node[hl, below=of urg] (t1) {Tier 1 now: best\\score $s$, Eq.~(\ref{eq:score})};
+\node[hl, below=of str] (t2) {Tier 2 every 5 s:\\NSGA-II on unreserved capacity};
+\node[blk, below=of t1] (rep) {Replicate on another layer if $p<0.95$};
+\node[blk, below=of t2] (sf) {No reachable node: store and forward};
+\node[hl, below=1.9cm of $(rep)!0.5!(sf)$, text width=5.6cm] (res) {Anticipatory reservation every 60 s: edge share
+  from urgent demand and early warnings (at most 60\%), the rest on the fog server};
+\node[blk, below=of res, text width=5.6cm] (q) {Queue discipline: urgent first, then earliest effective deadline};
+\draw[arr] (arr) -- (urg); \draw[arr] (arr) -- (str);
+\draw[arr] (urg) -- (t1); \draw[arr] (str) -- (t2);
+\draw[arr] (t1) -- (rep); \draw[arr] (t2) -- (sf);
+\draw[arr] (res.north) ++(-1.2,0) -- ++(0,0.55) node[midway, left, font=\sffamily\tiny] {reserved share} -| (t1.south west);
+\draw[arr] (res.north) ++(1.2,0) -- ++(0,0.55) node[midway, right, font=\sffamily\tiny] {capacity $1-r$} -| (t2.south east);
+\draw[arr] (res) -- (q);
+\end{tikzpicture}
+\caption{AURA's mechanisms. Tier~1 places urgent tasks on arrival by decision value; Tier~2 plans strategic tasks in
+windows; reservation keeps edge capacity for expected urgent work.}
+\label{fig:aura}
+\end{figure}
+
+\emph{Tier 1 (urgent tasks, online).} Critical and high-priority tasks are placed on arrival
+(Algorithm~\ref{alg:tier1}). For every eligible node AURA estimates the time to delivery $F$ as the sum of the upload, the
+wait for a free core, the urgent work already queued there (urgent tasks overtake queued strategic work), the
+execution and the return to the actuator. It scores the node by
+\begin{equation}
+  s = p\,V(F) - \alpha\, w\,\frac{E}{E_{\max}} - \beta\, w\,\frac{C}{C_{\max}}, \label{eq:score}
+\end{equation}
+where $p = \exp(-\hat\rho F)$ is the probability that the node does not fail before the task finishes; the failure
+rate $\hat\rho$ combines the failures observed so far with a prior of one failure per day ($M_0 = 86{,}400$\,s,
+weighted as $t_0 = 1$\,h of observation), $V$ is the decision value of finishing at $F$ under the effective deadline
+(\ref{eq:deff}), $E$ and $C$ are the placement's energy and cloud cost, and $\alpha = \beta = 0.02$. A critical task
+whose best placement has $p < 0.95$ is replicated on the best node of another layer.
+
+\emph{Tier 2 (strategic tasks, every window).} Medium and low-priority tasks wait for the 5-second window. NSGA-II
+maps them with 300 evaluations and a population of 20, seeded with Min-Min, greedy MCT and edge-ward solutions; energy
+and cost weigh more than in Tier~1 (0.3 each). The planner only sees capacity that is not reserved: a node with a
+reserved share $r$ looks $1-r$ times as fast. Tasks with no reachable node wait for the next window while their
+deadline allows.
+
+\emph{Anticipatory reservation (every 60 s).} For each farm region (an edge device and its gateways) the expected
+urgent demand is the smoothed urgent arrival rate $\hat\lambda_u$, times $1+\kappa\omega$ where $\omega$ is the share
+of the region's gateways under an active early warning and $\kappa = 3$, times the mean urgent length $\bar L_u$. The
+edge device reserves that share of its capacity, capped at $r_{\max} = 60\%$, and the remainder is reserved on the
+region's fog server. AURA's queue discipline serves urgent tasks first and then the earliest effective deadline.
+
+Each decision records its score terms, so the decision trace can show why a node was chosen. Two mechanisms of the
+original design are \emph{not} implemented and not claimed: preempting a running strategic task, and switching a task
+to a lighter registered variant. For the evaluation, five ablations remove one mechanism each: \emph{no AoI} (stated
+deadline only), \emph{no reservation}, \emph{static reservation} (a fixed 30\%, warnings ignored), \emph{no
+reliability} ($p = 1$, no replication) and \emph{single tier} (Tier~1 places every task). MCT with AURA's queue
+discipline checks that AURA's gains are not only its queue.
+
+\begin{algorithm}[t]
+\caption{AURA Tier 1: placing an urgent task}\label{alg:tier1}
+\small
+\begin{algorithmic}[1]
+\Require task $\tau$ (arrival $a$, deadline $D$, data time $t_d$, bound $\Phi$, weight $w$); eligible nodes $N$
+\Ensure one or two nodes
+\State $D_{\mathrm{eff}} \gets \min(a + D,\ t_d + \Phi)$
+\For{each $n \in N$}
+  \State $F_n \gets T_{\mathrm{up}}(n) + \text{wait}_{\text{core}}(n) + U_n/(k_n\mu_n) + L/\mu_n + T_{\mathrm{down}}(n)$
+  \Comment{$U_n$: queued urgent work}
+  \State $\hat\rho_n \gets (f_n + t_0/M_0)/(t + t_0)$ \Comment{$f_n$ failures seen by time $t$}
+  \State $p_n \gets \exp(-\hat\rho_n F_n)$
+  \State $s_n \gets p_n V(F_n; D_{\mathrm{eff}}, w) - \alpha w E_n/E_{\max} - \beta w C_n/C_{\max}$
+\EndFor
+\State $n^\ast \gets \arg\max_n s_n$
+\If{$\tau$ is critical \textbf{and} $p_{n^\ast} < 0.95$}
+  \State $m \gets \arg\max\{ s_n : \text{layer}(n) \neq \text{layer}(n^\ast)\}$
+  \State \Return $\{n^\ast, m\}$ \Comment{first delivery wins}
+\EndIf
+\State \Return $\{n^\ast\}$
+\end{algorithmic}
+\end{algorithm}
+
+The evaluation tests four hypotheses, fixed before the final runs:
+\begin{itemize}
+  \item[H1] AURA raises urgent deadline success and freshness compliance over the baselines under burst and failure
+  scenarios.
+  \item[H2] Anticipatory reservation beats static reservation during surges.
+  \item[H3] Under cloud disconnection AURA completes more urgent work locally (autonomy ratio).
+  \item[H4] The strategic tier lowers energy and cost compared with single-tier AURA and edge-ward placement without
+  hurting urgent deadlines.
+\end{itemize}

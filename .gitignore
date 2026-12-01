@@ -36,3 +36,12 @@ desktop.ini
 # TLS keys and certificates, wherever they are made
 *.pem
 *.key
+
+# LaTeX build files for the paper
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out

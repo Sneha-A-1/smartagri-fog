@@ -1,0 +1,122 @@
+\section{Architecture of SmartAgri-Fog}\label{sec:arch}
+
+Fig.~\ref{fig:arch} shows the layered architecture. It has two readings. Seen from the research questions, it runs
+from the field upwards: farms and devices produce data, the data layer acquires and cleans them, the intelligence
+and resource-management layers turn them into models and decisions, and the evaluation layer compares the
+alternatives. Seen from the software, it has three tiers: a headless science core, a thin web service, and the
+user interfaces.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  box/.style={draw=black!45, rounded corners=1.5pt, fill=white, align=center, inner sep=1.5pt,
+              minimum height=0.66cm, text width=2.12cm},
+  lab/.style={font=\sffamily\scriptsize\bfseries, align=left, text width=2.0cm, anchor=west}]
+\fill[layerE] (0,5.110) rectangle (16.75,5.930);
+\node[lab] at (0.05,5.520) {User interfaces};
+\node[box] at (3.25,5.520) {Web GUI:\\27 pages};
+\node[box] at (5.55,5.520) {Forms from\\JSON Schemas};
+\node[box] at (7.85,5.520) {Live progress\\(WebSocket)};
+\node[box] at (10.15,5.520) {Command line\\\texttt{smartagri}};
+\node[box] at (12.45,5.520) {Notebooks,\\REST API};
+\node[box] at (14.75,5.520) {Two modes;\\English, Hindi};
+\fill[layerD] (0,4.190) rectangle (16.75,5.010);
+\node[lab] at (0.05,4.600) {Platform\\services};
+\node[box] at (3.25,4.600) {Projects, users,\\roles (RBAC)};
+\node[box] at (5.55,4.600) {Job runner\\(process pool)};
+\node[box] at (7.85,4.600) {Datasets, files\\(SHA-256)};
+\node[box] at (10.15,4.600) {Reports: PDF,\\\LaTeX, Excel};
+\node[box] at (12.45,4.600) {Device ingestion\\(tokens, HMAC)};
+\node[box] at (14.75,4.600) {Security checks,\\SQL + Alembic};
+\fill[layerA] (0,3.270) rectangle (16.75,4.090);
+\node[lab] at (0.05,3.680) {Evaluation};
+\node[box] at (3.25,3.680) {Experiments on\\frozen workloads};
+\node[box] at (5.55,3.680) {Statistics:\\CIs and tests};
+\node[box] at (7.85,3.680) {Parameter\\sweeps};
+\node[box] at (10.15,3.680) {Hypothesis\\verdicts};
+\node[box] at (12.45,3.680) {Decision trace,\\timelines};
+\node[box] at (14.75,3.680) {Literature matrix\\(PRISMA 2020)};
+\fill[layerA] (0,2.350) rectangle (16.75,3.170);
+\node[lab] at (0.05,2.760) {Resource\\management};
+\node[box] at (3.25,2.760) {Discrete-event\\simulator};
+\node[box] at (5.55,2.760) {Workloads, 5\\stress scenarios};
+\node[box] at (7.85,2.760) {23 placement,\\6 queue policies};
+\node[box] at (10.15,2.760) {9 optimisers:\\GA \dots{} PPO};
+\node[box] at (12.45,2.760) {DAG schedulers:\\HEFT, CPOP};
+\node[box, fill=aurablue!12, draw=aurablue] at (14.75,2.760) {AURA (proposed),\\5 ablations};
+\fill[layerC] (0,1.430) rectangle (16.75,2.250);
+\node[lab] at (0.05,1.840) {Data\\intelligence};
+\node[box] at (3.25,1.840) {ML lab: 21\\tabular models};
+\node[box] at (5.55,1.840) {Forecasting: ridge\\\dots{} Transformer};
+\node[box] at (7.85,1.840) {Crop health:\\CNN, ResNet};
+\node[box] at (10.15,1.840) {Anomalies, PCA,\\clustering};
+\node[box] at (12.45,1.840) {Federated\\learning (fog)};
+\node[box] at (14.75,1.840) {XAI, edge AI,\\remote sensing};
+\fill[layerB] (0,0.510) rectangle (16.75,1.330);
+\node[lab] at (0.05,0.920) {Data};
+\node[box] at (3.25,0.920) {Upload CSV,\\Excel, JSON};
+\node[box] at (5.55,0.920) {Weather: Open-\\Meteo, stations};
+\node[box] at (7.85,0.920) {Sentinel-2,\\NASA POWER};
+\node[box] at (10.15,0.920) {Edge data\\retrieval};
+\node[box] at (12.45,0.920) {Data quality,\\tidy export};
+\node[box] at (14.75,0.920) {Leaf-photo\\collections};
+\fill[layerB] (0,-0.410) rectangle (16.75,0.410);
+\node[lab] at (0.05,0.000) {Farm and\\domain models};
+\node[box] at (3.25,0.000) {Farms and fields\\on a map};
+\node[box] at (5.55,0.000) {Crops and soils\\(FAO-56, FAO-33)};
+\node[box] at (7.85,0.000) {IoT devices: real\\or simulated};
+\node[box] at (10.15,0.000) {Water balance,\\Kalman fusion};
+\node[box] at (12.45,0.000) {Digital\\twin map};
+\node[box] at (14.75,0.000) {Topology and\\workload designer};
+\fill[black!8] (16.15,-0.410) rectangle (16.75,4.090);
+\node[rotate=90, font=\sffamily\scriptsize\bfseries, align=center] at (16.45,1.840) {Plugin registry: 116 plugins};
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, black!55] (16.9,4.090) -- (16.9,-0.410) node[midway, right=5pt, rotate=90, anchor=north, font=\sffamily\scriptsize] {headless core};
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick, black!55] (16.9,5.010) -- (16.9,4.190) node[midway, right=5pt, rotate=90, anchor=north, font=\sffamily\scriptsize] {API};
+\end{tikzpicture}
+\caption{Layered architecture of \sys{}. The five lower layers form the headless core package
+(\texttt{smartagri\_core}); the proposed scheduler lives in a separate package (\texttt{smartagri\_proposed})
+discovered through an entry point. Platform services form the FastAPI service, and the user interfaces sit on top.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Farm and domain models}
+A user describes farms and fields on a satellite map. Each field has a crop, a sowing date, a soil texture and an
+irrigation method. Crop coefficients, root depths and depletion fractions default to FAO-56
+tables~\cite{allen1998fao56}; yield response factors come from FAO-33~\cite{doorenbos1979fao33}. IoT devices
+(soil-moisture sensors, weather stations, valves and gateways) are attached to farms or fields and are either real
+hardware that posts readings or simulated devices whose readings are generated deterministically from the field's
+water balance. A digital-twin map colours each field by the share of usable root-zone water left.
+
+\subsection{Data layer}
+Data enter in four ways: uploaded files (CSV, Excel or JSON, with a declared origin and licence and a SHA-256
+fingerprint of the original), weather services (Open-Meteo, backed by ERA5~\cite{hersbach2020era5}, or imported
+station files), satellite scenes (Sentinel-2~\cite{drusch2012sentinel2}) and device ingestion over HTTP with
+per-device tokens or HMAC-signed readings. A data retrieval framework processes sensor streams at the gateway: it
+validates readings (range, Hampel spikes~\cite{hampel1974influence}, stuck sensors), smooths them, raises alerts
+with persistence and hysteresis, predicts threshold crossings, reduces traffic by send-on-delta, and emits tasks for
+the scheduler with the timestamp of their newest reading.
+
+\subsection{Resource management and data intelligence}
+The resource-management layer holds the discrete-event simulator, the workload and scenario generators, the
+placement policies, queue disciplines, optimisers and DAG schedulers, and the proposed scheduler. The intelligence
+layer holds the learning components: tabular classification and regression, forecasting, leaf-image classification,
+anomaly detection and clustering, federated learning, explanation, edge-AI profiling and remote sensing. Both
+layers are made of plugins in one registry (Section~\ref{sec:registry}).
+
+\subsection{Evaluation layer}
+The evaluation layer turns runs into evidence. The experiment engine replays the same frozen workloads for every
+algorithm, the statistics module computes confidence intervals and tests, sweeps vary one setting at a time, and
+hypothesis checks turn test outcomes into verdicts (\emph{supported}, \emph{partly supported}, \emph{mixed},
+\emph{not supported}). A decision trace explains individual placements, and a literature matrix supports the
+systematic review that frames a thesis (PRISMA 2020~\cite{page2021prisma}).
+
+\subsection{Software tiers}
+The core package imports no web framework and no database (an architecture decision record states this rule). The
+FastAPI service adds persistence (SQLAlchemy models with additive Alembic migrations applied at start-up), local or
+multi-user authentication with role-based access, and a job runner. Jobs run in a process pool using the
+\emph{spawn} start method, so behaviour is the same on Windows and Linux; workers report progress through a queue,
+the service writes throttled updates to the database and broadcasts them over a WebSocket, and cancellation is
+cooperative. Results are stored as files; the database keeps their path and a summary. The web interface (React and
+TypeScript) uses an API client generated from the service's OpenAPI description. The same core runs from the
+command line, for example \texttt{uv run smartagri experiment run experiments/rural-baseline.yaml}.

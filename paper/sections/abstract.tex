@@ -1,0 +1,28 @@
+\begin{abstract}
+Smart agriculture places time-critical decisions, such as opening an irrigation valve or flagging a leaf
+disease, on networks of field sensors, edge devices, regional fog servers and a distant cloud. Rural links are
+slow and intermittent, and demand surges when the weather turns. Researchers who design schedulers and analytics
+for such systems usually combine a general-purpose fog simulator, separate machine-learning notebooks and ad hoc
+statistics, which makes studies hard to reproduce and to compare. This paper presents \sys{}, an open-architecture
+toolkit that brings these pieces together for agriculture. A headless Python core holds a discrete-event
+cloud--fog--edge simulator with an agricultural task mix, data-age (Age of Information) bounds and five stress
+scenarios (normal load, monsoon burst, heat wave, cloud disconnection and fog failure). It also holds 116
+registered plugins, among them 23 placement policies, 9 optimisers, 6 queue disciplines and 41 machine-learning models,
+each labelled honestly as implemented, simulated or planned. A seeded experiment engine replays identical frozen
+workloads for every algorithm and reports confidence intervals, Friedman, Holm-corrected Wilcoxon and
+Vargha--Delaney tests. A 27-page web interface lets a user design farm networks and workloads, run and trace
+schedulers, and train and compare models on their own data, with exports to PDF, \LaTeX{} and Excel and a
+reproducibility bundle for every job. We describe the architecture, the design and what a user can choose at
+each step, and we report fifteen case studies run on the toolkit. They include a reproduction of the iFogSim EEG
+case study (cloud-only delay within 3\% of the published values), FAO-56 irrigation with sensor fusion, an edge
+data-retrieval framework, metaheuristic and reinforcement-learning schedulers, crop-health deep models, daily
+soil-moisture forecasting on NASA POWER data, federated learning and remote sensing. The proposed AoI-aware
+scheduler AURA was evaluated over 1,950 simulations. In a 30-minute cloud outage it met 93.9\% of urgent
+deadlines, against 67.4\% for the best baseline, with 4.4\% stale decisions against 20.0\%. Its gains under the
+other four scenarios are small or absent, and its energy hypothesis was not supported; we report both.
+\end{abstract}
+
+\begin{IEEEkeywords}
+smart agriculture, fog computing, edge computing, simulation toolkit, task scheduling, age of information,
+reproducibility, machine learning
+\end{IEEEkeywords}

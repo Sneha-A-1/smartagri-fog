@@ -1,0 +1,57 @@
+\section{Introduction}\label{sec:intro}
+
+Agriculture is becoming a data-driven activity. Soil-moisture probes, weather stations, cameras and valves
+produce continuous streams that feed irrigation scheduling, disease detection, yield estimation and farm
+management~\cite{wolfert2017bigdata,tzounis2017iotagri}. Sending every reading to a distant data centre is a poor
+fit for this setting. Rural uplinks are slow and sometimes absent. Many decisions are only useful if they are
+taken within seconds of the data they rely on, and demand rises sharply exactly when conditions are worst, for
+example during a monsoon cloudburst or a heat wave. Fog and edge computing address this by placing computation
+on devices and servers between the sensors and the cloud~\cite{bonomi2012fog,shi2016edge}, but they raise the
+resource-management question that this work is about: \emph{which task should run where, and when}, given
+deadlines, the age of the data, energy, cost and unreliable connectivity.
+
+Answering such questions on real farms is slow, expensive and hard to repeat. Simulation is therefore the usual
+first step, and toolkits such as CloudSim~\cite{calheiros2011cloudsim}, iFogSim~\cite{gupta2017ifogsim},
+iFogSim2~\cite{mahmud2022ifogsim2}, EdgeCloudSim~\cite{sonmez2018edgecloudsim}, YAFS~\cite{lera2019yafs} and
+PureEdgeSim~\cite{mechalikh2021pureedgesim} have become standard. They are general purpose by design. A researcher
+in agricultural computing still has to build the domain around them: realistic task classes, crop and weather
+models, sensor data paths, weather-driven surges and outages, and a notion of data freshness. The analytics side
+(crop recommendation, forecasting, disease detection, federated learning) usually lives in separate notebooks with
+their own data handling and evaluation habits. Finally, comparisons between algorithms are often reported from
+single runs, on workloads that differ between algorithms, or without tests, which makes results difficult to
+check~\cite{arcuri2011practical,demsar2006statistical}.
+
+This paper presents \sys{}, a toolkit that addresses these gaps for one domain. It follows the structure of the
+iFogSim paper~\cite{gupta2017ifogsim}: we describe the concepts, the architecture, the design and implementation,
+built-in policies and the user interface, then case studies and the toolkit's own performance. The main
+contributions are:
+\begin{enumerate}
+  \item \textbf{An integrated, agriculture-specific toolkit} (Section~\ref{sec:arch}) that joins farm and device
+  modelling, data acquisition and edge data processing, a cloud--fog--edge discrete-event simulator, scheduling
+  and optimisation, machine learning, remote sensing and reporting. All science lives in a headless Python package
+  that the web interface, the command line and notebooks share, so an experiment gives the same result wherever it
+  is launched.
+  \item \textbf{A domain model for agricultural fog computing} (Section~\ref{sec:design}): five task classes from
+  irrigation decisions to yield prediction, data age and freshness bounds on every task, an effective deadline that
+  combines both, and five stress scenarios with imperfect early warnings, outages and failures, together with
+  metrics for stale decisions, decision value and autonomy from the cloud.
+  \item \textbf{Built-in honesty and reproducibility}: a schema-backed plugin registry in which every component
+  declares whether it is implemented, simulated or planned, and every result declares whether its data are real,
+  synthetic or derived; seeded common-random-number workloads with SHA-256 fingerprints; statistics by default;
+  and a one-click reproducibility bundle for every job.
+  \item \textbf{A guided graphical interface} (Section~\ref{sec:gui}) with 27 pages, in which each study is a form
+  generated from the algorithm's parameter schema, with a beginner and a researcher mode.
+  \item \textbf{AURA}, a two-tier, Age-of-Information-aware scheduler with anticipatory reservation
+  (Section~\ref{sec:aura}), and its evaluation against five ablations, five greedy baselines and two
+  reinforcement-learning schedulers over 1,950 simulations, with the hypotheses that were not supported reported
+  alongside those that were.
+  \item \textbf{Fifteen case studies} (Section~\ref{sec:cases}) that show what users can do with the toolkit,
+  including a reproduction of the iFogSim EEG case study, and a measurement of the toolkit's run time and memory
+  as the simulated system grows (Section~\ref{sec:footprint}).
+\end{enumerate}
+
+The remainder of the paper is organised as follows. Section~\ref{sec:concepts} introduces the concepts.
+Section~\ref{sec:arch} presents the architecture, Section~\ref{sec:design} the design, implementation and user
+interface, and Section~\ref{sec:aura} the AURA scheduler. Section~\ref{sec:cases} reports the case studies and
+Section~\ref{sec:footprint} the toolkit's footprint. Section~\ref{sec:related} discusses related work and
+Section~\ref{sec:conclusion} limitations, conclusions and future work.

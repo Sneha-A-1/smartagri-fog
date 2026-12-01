@@ -1,0 +1,364 @@
+\section{Case studies}\label{sec:cases}
+
+This section shows what a user can do with the toolkit through fifteen studies, each run from the web interface or
+the command line with saved parameters. For each we state the question, what the user sets up and chooses, and the
+result, with its data origin. Unless stated otherwise, intervals are 95\% confidence intervals over seeded
+replications. All simulation results are synthetic by construction: they describe the model, not a field
+deployment.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Validating the simulator and the domain models}\label{sec:validation}
+\emph{Question:} do the engine and the agronomic models compute what they claim? \emph{Set-up:} automated tests that
+run on every change, plus published worked examples.
+
+\begin{itemize}
+  \item \emph{Queueing.} An M/M/1 queue ($\lambda = 0.6$/s, $\mu = 1$/s, FCFS, four runs of 100,000\,s) gives a mean
+  response time within 4\% of $1/(\mu-\lambda) = 2.5$\,s and a mean queueing time within 6\% of
+  $\rho/(\mu-\lambda) = 1.5$\,s~\cite{kleinrock1975queueing}. A longer exploratory check at $\lambda = 0.7$/s gave
+  $3.358 \pm 0.020$\,s against the theoretical 3.333\,s.
+  \item \emph{Invariants.} Property-based tests over random policies, loads, seeds and failures check the event
+  order (arrival $\le$ start $\le$ finish $\le$ delivery), execution time $L/\mu$, no core over-use, non-negative
+  energy, and that every task completes or fails.
+  \item \emph{DAG scheduling.} HEFT and CPOP reproduce the schedule lengths of the worked example of Topcuoglu et
+  al.~\cite{topcuoglu2002heft} (80 and 86) and its upward ranks.
+  \item \emph{Agronomy.} The FAO-56 Penman--Monteith implementation gives 3.88\,mm/day for FAO-56 Example~18 against
+  the published 3.9\,mm/day~\cite{allen1998fao56}.
+  \item \emph{Test suite.} The Python packages have 294 automated tests; the web interface has its own type checks and
+  tests. Continuous integration runs them on every pull request, including the optional PyTorch models.
+\end{itemize}
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Reproducing the iFogSim EEG case study}\label{sec:eeg}
+\emph{Question:} does the engine reproduce a published fog-simulation study? \emph{Set-up:} the plugin
+\texttt{simulation:ifogsim\_eeg} rebuilds the EEG Tractor Beam game of~\cite{gupta2017ifogsim} with its published
+topology, module loads and link latencies, in an iFogSim-compatible mode (one FIFO queue per link direction,
+processor sharing on each device, tuple mappings with selectivity). \emph{Choices:} configurations 1--5 (4 to 64
+smartphones), headset A or B, cloud-only or edge-ward placement, duration, warm-up and replications.
+
+Table~\ref{tab:eeg} compares the results with the paper. Edge-ward beats cloud-only on control-loop delay and
+network usage in every configuration, as published. Cloud-only delay for configurations 1--3 is within 3\% of the
+paper; it is almost entirely link latency ($6+2+4+100$\,ms up, $100+4+2+1$\,ms down). Cloud-only network usage is
+within 18\% in all configurations. At 32 smartphones the projected three-hour data-centre energy is 14.4\,MJ for
+edge-ward against 15.2--15.9\,MJ for cloud-only, close to the published bars. \emph{Not reproduced:} the paper reports
+cloud-only delay rising to 906--4,582\,ms at configurations 4 and 5; here it stays at 223--225\,ms. With the published
+capacities the busiest device runs at 90\% CPU and the busiest link at 64\% in configuration 5, so this model has no
+queue that could grow that much. We did not tune any parameter to force a match, and the toolkit's automatic check
+reports this row as \emph{not reproduced}.
+
+\begin{table}[t]
+\centering
+\caption{iFogSim EEG case study: control-loop delay and network usage, this toolkit against the published values
+(headset A).}
+\label{tab:eeg}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Delay (ms)} & \multicolumn{2}{c}{Network (KB)} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Placement & Phones & Ours & Paper & Ours & Paper \\
+\midrule
+Cloud-only & 4 & 221.6 & 229 & 42.5 & 41 \\
+Cloud-only & 8 & 221.8 & 229 & 84.8 & 84 \\
+Cloud-only & 16 & 222.2 & 229 & 169.8 & 186 \\
+Cloud-only & 32 & 222.9 & 906 & 339.4 & 415 \\
+Cloud-only & 64 & 224.5 & 4,064 & 678.6 & 709 \\
+Edge-ward & 4--64 & 12.6 & 20--30 & 8.5--136.4 & 9--70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Irrigation: is a soil-moisture sensor worth it?}\label{sec:irrigation}
+\emph{Question:} how much do soil sensors improve irrigation over the FAO-56 model alone? \emph{Set-up:} the
+\emph{model-only versus sensor-assisted irrigation} experiment simulates many seasons of seeded synthetic weather on
+a field whose true water use differs from FAO-56. \emph{Choices:} crop, soil, latitude and elevation, sowing date,
+how far the true field departs from FAO-56, sensor noise, bias and drop-out, irrigation efficiency, the number of
+seasons, and the strategies: \emph{model only} (FAO-56 water balance), \emph{sensor} (each evening's reading
+replaces the model), \emph{fused} (a one-dimensional Kalman filter~\cite{kalman1960filter}) and \emph{oracle} (the
+truth, as an upper bound). Yield is computed with the FAO-33 response factor~\cite{doorenbos1979fao33}.
+
+Table~\ref{tab:irrigation} shows the default result (30 seasons, wheat on sandy loam, the field using 120\% of the
+FAO-56 estimate, sensor noise 0.02\,m$^3$/m$^3$). The model alone under-irrigates a thirsty field. Trusting a noisy
+probe outright prevents stress but irrigates on noise: it applies twice the water and drains 170\,mm below the roots.
+The Kalman filter has the smallest belief error and wastes no water, but it still allows some stress because a basic
+filter corrects a consistent bias slowly. The same correction drives the digital twin's field colours.
+
+\begin{table}[t]
+\centering
+\caption{Irrigation strategies over 30 synthetic seasons.}
+\label{tab:irrigation}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& Model only & Sensor & Fused & Oracle \\
+\midrule
+Relative yield & 0.95 & 1.00 & 0.97 & 1.00 \\
+Stress days & 23 & 0.3 & 18 & 3.2 \\
+Irrigation applied (mm) & 364 & 794 & 398 & 490 \\
+Drainage below roots (mm) & 3.6 & 170 & 3.6 & 4.5 \\
+Mean belief error (mm) & 21.5 & 19.7 & 13.9 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Edge data retrieval}\label{sec:retrieval}
+\emph{Question:} where should sensor streams be processed? \emph{Set-up:} the retrieval experiment generates ten
+ground-truth scenarios of 20 days of field data with injected faults and events, and runs four architectures on
+them. \emph{Choices:} fields, days and reading interval; location, start date and crop; sensor noise, spike
+probability, stuck-sensor episodes, drop-outs, frost nights and heat days; the architectures; the upload interval,
+duty cycle, alert persistence, smoothing window, dead band and prediction horizon.
+
+Table~\ref{tab:retrieval} summarises the result. Processing raw data in the cloud gives good alerts but data that are
+15\,min old when a decision is made, and frost or heat is detected 34\,min after onset. A typical \emph{smart gateway}
+that only filters by change (send-on-delta) is fast but raises 15.6 false alarms per day and misses stuck sensors.
+The full edge data retrieval framework (DRF) keeps the cloud's alert quality and stuck-sensor detection, detects
+frost and heat in 19\,min, gives early warnings for 60\% of events (39\% of warnings came true), feeds the scheduler
+data that are 0.02\,min old, sends 19\% of readings, and reconstructs the soil series with the lowest error.
+
+\begin{table}[t]
+\centering
+\caption{Data retrieval architectures (10 scenarios $\times$ 20 days, synthetic).}
+\label{tab:retrieval}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \shortstack{Cloud\\raw} & \shortstack{Cloud duty-\\cycled} & \shortstack{Edge send-\\on-delta} & \shortstack{Edge\\DRF} \\
+\midrule
+Alert F1 & 0.79 & 0.89 & 0.66 & 0.79 \\
+False alarms per day & 0.73 & 0.47 & 15.6 & 0.73 \\
+Time to detect frost/heat (min) & 34 & 115 & 8.5 & 19 \\
+Events with early warning & 60\% & 0\% & 0\% & 60\% \\
+Stuck sensors detected & 100\% & 100\% & 0\% & 100\% \\
+Data age at scheduler (min) & 15.3 & 15.3 & 0.02 & 0.02 \\
+Readings transmitted & 98\% & 25\% & 48\% & 19\% \\
+Soil reconstruction RMSE & 0.015 & 0.015 & 0.015 & 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Metaheuristic batch scheduling}\label{sec:meta}
+\emph{Question:} do metaheuristics schedule agricultural tasks better than list heuristics? \emph{Set-up:} the
+optimiser benchmark freezes scheduling windows captured from the simulator, so every optimiser solves exactly the same
+instances, and runs each with the same evaluation budget. \emph{Choices:} the four objective weights, the scenario,
+the algorithms, the number of instances and replications, the budget, the population and whether heuristic solutions
+seed the population. The Optimization lab shows convergence curves and the NSGA-II Pareto front.
+
+On the default benchmark, GA and ACO reached a weighted fitness of 0.332 against 0.357 for Min-Min, a gain of about
+9.6\%, and beat Min-Min on every instance; PSO, GWO, WOA and NSGA-II were within 0.003 of them, and random search
+gained 4.1\%. About 28\% of the priority-weighted misses could not be avoided by any optimiser, because urgent tasks
+with 2-second deadlines had already waited for the 5-second window. End to end in the simulator, batch policies met
+about 82.5\% of deadlines against 100\% for online MCT and edge-ward. The toolkit makes this structural limit of
+batch scheduling visible, which motivated AURA's split into an online and a batch tier.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Learned scheduling with DQN and PPO}\label{sec:rl}
+\emph{Question:} can a scheduler learned in the simulator compete with greedy rules? \emph{Set-up:} a Deep Q-Network
+and a PPO agent (clipped surrogate, generalised advantage estimation~\cite{schulman2016gae}, entropy bonus), both
+written in NumPy for CPU training, use the same node features and reward (deadline met, minus energy and cost
+penalties). They are trained on fresh simulated workloads and tested on held-out workloads against MCT, edge-ward,
+least loaded and random placement. \emph{Choices:} episodes and their length, network size, discount, learning
+rates, batch and buffer sizes, exploration schedule or clipping and entropy, the energy and cost penalties, the
+training seed and the evaluation scenario.
+
+At intensity 20, the DQN met 99.998\% of deadlines (MCT 100\%) with a mean response of 1.92\,s against 1.22\,s for MCT.
+With 3,600-second episodes at intensity 60 it reached a 95th-percentile response of 4.59\,s against 6.58\,s for MCT and
+used 28\% less dynamic energy. PPO, trained for 60 episodes in 47\,s, met 99.99\% of deadlines, used no cloud, and had
+the highest mean reward per decision (2.3362 against 2.3359 for MCT and 2.3313 for the DQN), but it used the most
+energy (64.9\,kJ) and had a mean response of 3.24\,s. Learning was slow: after 60 episodes the policy still chose a non-greedy node in 49\% of training
+decisions (entropy 1.13 nats, down from 1.94). Both learners were then included as baselines in the AURA evaluation.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Evaluating AURA}\label{sec:auraeval}
+\emph{Question:} does AURA meet hypotheses H1--H4? \emph{Set-up:} the \emph{Performance evaluation} page runs
+\texttt{simulation:aura\_evaluation} with the default farm network at intensity 100 (busy season) for 30 simulated
+minutes per run, 30 seeded workloads per scenario, five scenarios and 13 algorithms: AURA, its five ablations, MCT, MCT
+with AURA's queue, edge-ward, cloud-only, least loaded, DQN and PPO, giving 1,950 simulations. Each algorithm is
+compared with AURA by a paired Wilcoxon test, Holm-corrected over the twelve comparisons, with $A_{12}$.
+\emph{Choices:} every scenario setting, the scenarios, the algorithms, the replications and the base seed.
+
+Table~\ref{tab:aura} gives urgent deadline success and stale decisions for AURA and the seven baselines, and
+Fig.~\ref{fig:aura-results} shows the cloud-disconnection scenario and the energy--cost trade-off.
+
+\begin{table*}[t]
+\centering
+\caption{AURA evaluation: urgent deadlines met and stale decisions (\%), mean of 30 seeded workloads per scenario
+(1,950 simulations in total). Bold: best mean in the column. Synthetic workloads.}
+\label{tab:aura}
+\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\input{tables/aura_main}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/aura_results.pdf}
+\caption{AURA evaluation. (a)--(c) Cloud disconnection: urgent deadlines met, stale decisions and autonomy ratio, mean
+and 95\% CI over 30 workloads. (d) Normal load: dynamic energy against cloud cost for every algorithm; AURA and its
+single-tier ablation are labelled.}
+\label{fig:aura-results}
+\end{figure*}
+
+\emph{H1 (mixed).} Under cloud disconnection AURA met 93.93\% of urgent deadlines against 67.44\% for the best
+baseline (edge-ward and least loaded, 67.4\%), 53.4\% for the DQN and 51.2\% for PPO, and its stale decisions were
+4.43\% against 20.0\%; it was significantly better than each of the seven baselines on both metrics. In the monsoon burst
+it met 99.86\%, statistically tied with edge-ward (99.75\%) and PPO (99.38\%) and well above MCT (70.9\%) and cloud-only
+(74.8\%), with 1.10\% stale decisions against 1.92\% for edge-ward. In the heat wave, edge-ward (99.98\%) and PPO (100\%)
+were slightly but significantly better than AURA (99.94\%). Under fog failure six baselines were slightly better than
+AURA's 99.88\% on urgent deadlines, and edge-ward and cloud-only also had fewer stale decisions. In normal load every baseline met at least 99.9\% of urgent deadlines, and six of the seven were slightly but significantly better than AURA (99.93\%).
+
+\emph{H2 (mixed).} Against a fixed 30\% reservation, anticipatory reservation was better in the heat wave
+(urgent deadlines $A_{12} = 0.81$) and not significantly different in the monsoon burst. A follow-up sweep with 30
+workloads varied the static share: at 45\% AURA was still better in the heat wave ($A_{12} = 0.70$), and at 60\% the
+static reservation matched AURA in both scenarios, with marginally fewer stale decisions in the heat wave (1.045\%
+against 1.049\%, $p = 0.03$). Anticipation therefore helps against a poorly sized static reservation, but a generous
+static share achieves the same in these scenarios.
+
+\emph{H3 (supported).} Under cloud disconnection AURA completed 82.8\% of urgent tasks on edge and fog nodes, more
+than MCT (75.2\%), the DQN (73.4\%), least loaded (57.3\%), PPO (54.9\%) and edge-ward (53.7\%).
+
+\emph{H4 (not supported).} Compared with single-tier AURA, the strategic tier lowered dynamic energy by 13--35\% and
+raised urgent deadline success by 0.9--7.3 points, but it raised cloud cost by 52--202\%, because NSGA-II offloads
+strategic work to the cloud. Compared with edge-ward, AURA used 1.2--2.1 times the energy at 33--39\% lower cost
+(Fig.~\ref{fig:aura-results}d). The hypothesis, which required lower energy \emph{and} cost, is not supported.
+
+\emph{Ablations.} Removing the effective deadline (no AoI) raised stale decisions by 73--113\% in the four scenarios
+with intact connectivity (for example 1.04\% to 1.92\% in normal load), at similar urgent success. In the cloud outage the no-AoI variant met
+slightly more urgent deadlines than AURA (94.9\% against 93.9\%) but made more stale decisions (5.3\% against 4.4\%). The single-tier
+ablation was the weakest variant on urgent deadlines in every scenario. Removing reliability or reservation changed
+urgent success by less than one point in either direction; these scenarios contain no random node failures, only the
+scheduled outages. MCT with AURA's queue improved on MCT in the surge
+scenarios (77.6\% against 70.9\% in the monsoon burst) but stayed far below AURA, so the queue discipline alone does not
+explain AURA's results.
+
+\emph{Cost of deciding.} A 30-minute simulation took 8.1\,s with AURA, 1.9\,s with MCT and 1.1--1.3\,s with the other
+greedy rules; 10.1\,s with the DQN and 28.0\,s with PPO, both including training. With 30 workloads, the confidence
+intervals were 40--57\% narrower than in an earlier 10-workload run.
+
+\emph{Why a decision differed.} The \emph{Task scheduling} page traces individual decisions
+(Fig.~\ref{fig:gui}c). In one cloud-disconnection run (intensity 60, 20 minutes, seed 1; a single run, so behaviour rather
+than statistics), AURA met 96.5\% of all deadlines, MCT 71.4\% and edge-ward 97.4\%. Of 199 tasks traced for both schedulers,
+50 were met only by AURA and 4 only by MCT. In 46 of these 54 tasks AURA ran the task on a fog node and met the deadline,
+while MCT chose a farm's edge device that looked quickest by its estimate and missed.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Load and scale sweeps}\label{sec:sweeps}
+\emph{Question:} how do policies behave as load and farm count grow? \emph{Set-up:} the \emph{Parameter sweep} tab varies
+one setting and compares algorithms at every value, with tests against a reference and the simulator's run time.
+\emph{Choices:} the scenario, the parameter (any scenario setting or a policy parameter), its values, the algorithms,
+the reference, metrics and replications.
+
+Varying the intensity from 20 to 140 (four farms, 15 minutes, 5 workloads), MCT's urgent success fell from 100\% to
+84.3\%, while AURA (99.71\%), least loaded (99.75\%) and edge-ward (100\%) held. Varying the number of farms from 1 to 16
+at intensity 60 with two fog servers, the largest case had about 51,500 tasks per run; least loaded fell to 94.6\% and
+MCT to 98.5\%, edge-ward stayed highest (99.93\%) and AURA reached 98.8\% with the fewest stale decisions (2.1\% against
+2.5--5.9\%). AURA's run time grew from 2.1\,s to 12.1\,s per run, against 0.1\,s to 4.6\,s for MCT.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Security-aware scheduling}\label{sec:security}
+\emph{Question:} what does protecting farm data cost in deadlines and energy? \emph{Set-up:} each node has a trust
+level relative to each farm (own edge device: farm; neighbour's edge and fog: cooperative; cloud: public) and each
+task class a sensitivity (aggregation open; irrigation and soil analysis internal; leaf photos and yield private).
+AES-256-GCM costs use a published Raspberry Pi~4 benchmark for edge devices and a measurement on the host for fog and
+cloud nodes. Four modes wrap any scheduler: \emph{unaware}, \emph{encrypt in transit}, \emph{trusted nodes only} and
+\emph{trusted first with deadline fallback}. \emph{Choices:} scheduler, modes, trust and sensitivity tables, scenario
+and replications.
+
+Over 10 workloads, encryption in transit was nearly free in deadlines. Restricting tasks to trusted nodes removed
+exposure but left only 65--67\% of private tasks on time (30--31\% in the monsoon burst). Trusted-first with fallback met
+99.92--99.96\% of deadlines with 2.5--3.9\% of sensitive work exposed, at 41--89\% more dynamic energy across schedulers
+and modes. The platform itself also checks its installation (local mode, signing secret, HTTPS, device tokens, failed
+log-ins) and supports HMAC-signed device readings with replay protection.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Machine learning lab, anomaly detection and clustering}\label{sec:ml}
+\emph{Question:} which models suit tabular farm data? \emph{Set-up:} the ML lab compares models on a registered dataset
+with seeded repeated $k$-fold cross-validation, preprocessing inside each fold and corrected tests, and the
+data processing lab compares clustering and anomaly methods. \emph{Choices:} dataset, target, task, features, imputation
+and scaling, models and their parameters, folds, repeats, the reference model; for clustering, the methods, $k$ values
+and runs; for anomalies, the detectors and contamination.
+
+On the bundled synthetic crop-suitability data, the SVM reached a macro F1 of 0.854 against 0.826 for XGBoost and 0.830
+for LightGBM, differences that were not significant. For yield regression, XGBoost tied the random forest (RMSE 2.53)
+with a model 27 times smaller. Among anomaly detectors scored against known injected faults, LOF reached a ROC AUC
+of 0.971~\cite{breunig2000lof} and the autoencoder 0.937. On the same synthetic sample, $k$-means, hierarchical
+clustering and fuzzy $c$-means all scored best at $k = 2$ ($k$-means silhouette 0.215), and $k$-means was far more stable
+across subsamples than hierarchical clustering (adjusted Rand index 0.95 against 0.69). A saved model can be used for prediction with a Shapley-value explanation
+(Section~\ref{sec:edgexai}).
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Forecasting soil moisture}\label{sec:forecast}
+\emph{Question:} how well can top-soil wetness be forecast a week ahead? \emph{Set-up:} the forecasting lab evaluates
+models with a rolling origin, year by year, on daily series; deep models run in PyTorch~\cite{paszke2019pytorch} on the
+CPU. We used real NASA POWER daily agro-climate data~\cite{nasapower} for six Indian districts, 2010--2024 (32,874 rows),
+with a 30-day look-back, a 7-day horizon and the last three years as test years (18 site-years). \emph{Choices:} dataset,
+date, target, inputs and site columns, look-back, horizon, test and minimum training years, validation share, models and
+the reference.
+
+The Transformer~\cite{vaswani2017attention} had the lowest RMSE (0.0494 in wetness units, 14.6\% skill over persistence),
+followed by GRU~\cite{cho2014gru} (0.0506), LSTM~\cite{hochreiter1997lstm} (0.0507), LightGBM on the window (0.0510), ridge
+(0.0531), an MLP (0.0545) and persistence (0.0579) (Fig.~\ref{fig:forecast-leaf}a). The Transformer was significantly better
+than every other model after Holm correction, with small to large effects; a second seed gave the same order.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Crop health from leaf photos}\label{sec:crophealth}
+\emph{Question:} do deep image models beat hand-crafted measurements? \emph{Set-up:} the user uploads labelled leaf
+photos as a ZIP (folders or a labels file with leaf groups). The toolkit computes 58 colour, lesion, texture and shape
+measurements per photo on the CPU for classical classifiers, and can train a small CNN or use ImageNet
+ResNet-18~\cite{he2016resnet} and EfficientNet-B0~\cite{tan2019efficientnet}, either frozen with a logistic-regression head or with
+the last stage fine-tuned. Folds are grouped by leaf so that near-duplicate photos never fall on both sides.
+\emph{Choices:} collection, approaches, folds, repeats, photos per class and the reference.
+
+On 685 real PlantVillage tomato photos~\cite{hughes2015plantvillage} in five classes (5 folds $\times$ 2 repeats; 66 minutes on a
+two-core CPU), fine-tuned ResNet-18 reached a macro F1 of 0.934, fine-tuned EfficientNet 0.919, frozen EfficientNet 0.910
+with a 56\,kB head, frozen ResNet 0.873, the CNN 0.853 and measurements with gradient boosting or an SVM 0.822
+(Fig.~\ref{fig:forecast-leaf}b). Saved versions diagnose new photos with class probabilities.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/forecast_leaf.pdf}
+\caption{(a) Seven-day soil-wetness forecasting on NASA POWER data: RMSE, mean and 95\% CI over 18 site-years (real data).
+(b) Leaf-disease classification on 685 PlantVillage tomato photos: macro F1, mean and 95\% CI over 10 leaf-grouped folds.}
+\label{fig:forecast-leaf}
+\end{figure}
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Federated learning across farms}\label{sec:fl}
+\emph{Question:} can farms train a shared model without pooling their data, and what does it cost the network?
+\emph{Set-up:} the federated lab splits a registered dataset across simulated farms (by a column, IID, or non-IID with a
+Dirichlet parameter $\alpha$~\cite{hsu2019noniid}) and compares centralised training, local-only training,
+FedAvg~\cite{mcmahan2017fedavg}, FedProx~\cite{li2020fedprox} and fog-hierarchical FedAvg~\cite{liu2020hierfavg} on identical splits
+and seeds, counting exact farm--fog and fog--cloud traffic. \emph{Choices:} dataset, target, partition and $\alpha$, number of
+farms, strategies, model, rounds, local epochs, batch, learning rate, client fraction, fog nodes and link speeds.
+
+FedAvg stayed within 1--2 accuracy points of centralised training on every split, while local-only training fell to 0.365
+at $\alpha = 0.1$. The hierarchical variant cut fog--cloud traffic 17-fold (0.173 to 0.010\,MB) at a similar accuracy.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Remote sensing of fields}\label{sec:rs}
+\emph{Question:} what can free satellite images add? \emph{Set-up:} the remote-sensing tab finds and downloads only a
+farm's area from the Sentinel-2 archive, accepts uploaded scenes, or loads a bundled real sample: seven dates (November
+2023 to April 2024) over wheat near Sangrur, Punjab. It computes NDVI, EVI, SAVI, GNDVI, NDMI and
+NDWI~\cite{rouse1974ndvi,huete1988savi,gao1996ndwi} per field with clouds masked, draws management zones and checks how stable
+they are across dates. \emph{Choices:} scenes, farm and fields, indices, cloud masking and buffer, number of zones, zone index
+and date.
+
+In the sample, peak NDVI reached 0.85--0.89 across the demonstration blocks, and zone agreement across dates (ARI) ranged from
+0.23 to 0.77, from unstable to stable. The blocks are rectangles drawn for demonstration, not surveyed boundaries.
+
+%-------------------------------------------------------------------------------------------------------------------
+\subsection{Edge AI profiling and explainable AI}\label{sec:edgexai}
+\emph{Question:} will a model fit a farm's edge device, and why does it predict what it does? \emph{Set-up:} edge-AI
+profiling measures accuracy (on the same folds), file size, time per prediction, throughput and memory for each model and
+its smaller versions (float16 or int8 weights~\cite{jacob2018quantization}, fewer trees or boosting rounds). The explanation
+module computes exact Shapley values~\cite{shapley1953value,lundberg2017shap} up to 10 inputs (seeded sampling above),
+partial dependence and per-prediction explanations. \emph{Choices:} dataset or photo collection, models, compression,
+calls and batch size; the saved model, rows to explain, background size and permutations.
+
+On the PlantVillage measurements, the MLP's weights fit in 8.6\,kB as int8 with no significant loss of macro F1 (0.835),
+and the measurement step took 11.9\,ms per photo on the development machine. XGBoost and LightGBM took 1.1--1.8\,ms per
+prediction. For a random forest that recommends a crop from the synthetic sample, nitrogen and rainfall had the largest mean
+absolute contributions to the predicted crop's probability (0.149 and 0.131).

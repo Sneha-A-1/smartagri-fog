@@ -1,0 +1,365 @@
+\section{Design and implementation}\label{sec:design}
+
+This section describes the main building blocks in the order a study uses them, and states for each what the user
+can set. Default values are those shipped with the toolkit; all of them can be changed.
+
+\subsection{Plugin registry}\label{sec:registry}
+Every extensible component is a \emph{plugin}: a class with a Pydantic parameter model, registered with a
+decorator that records its kind, key, semantic version, capability status, a summary, the layers and agricultural
+applications it targets, its metrics and references. The service publishes each parameter model as a JSON Schema,
+and the web interface renders the form from it. Two schema extensions control the form: \texttt{x-unit} shows a
+unit next to a field, and \texttt{x-advanced} hides a field in beginner mode. Adding an algorithm therefore needs
+one class and its tests, and no interface work (Fig.~\ref{lst:plugin}). The proposed scheduler is a separate
+package discovered through the \texttt{smartagri.plugins} entry-point group, so the core never imports it; a
+broken external package is reported in Settings and does not stop the platform.
+
+The registry enforces honesty. A plugin marked implemented or simulated must have an implementation; planned
+entries are created with \texttt{declare()} and the registry refuses to instantiate them. Each result dictionary
+must contain its \texttt{data\_origin}. The version is bumped whenever results could change, and experiments record
+the versions they used. Table~\ref{tab:kinds} lists the 116 registered plugins by kind; one, the YOLO detector, is
+planned, and one, a soil-moisture demonstration signal, is simulated.
+
+\begin{figure}[t]
+\begin{lstlisting}
+class MyParams(BaseModel):
+    window: int = Field(60, ge=1, le=3600,
+        description="Batch window length.",
+        json_schema_extra={"x-unit": "s"})
+    weight: float = Field(0.5, ge=0, le=1,
+        json_schema_extra={"x-advanced": True})
+
+@register(kind=PluginKind.SCHEDULER, key="my_scheduler",
+          name="My scheduler", version="0.1.0",
+          status=CapabilityStatus.IMPLEMENTED,
+          summary="One sentence on what it does.",
+          params=MyParams, layers=["edge", "fog"])
+class MyScheduler:
+    def __init__(self, params: MyParams): ...
+    def run(self, progress=null_progress) -> dict:
+        progress(1.0, "Done")
+        return {"data_origin": "synthetic", ...}
+\end{lstlisting}
+\caption{Registering a scheduler. The form, validation, catalogue entry and job execution follow from this class.}
+\label{lst:plugin}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Registered plugins by kind (116 in total).}
+\label{tab:kinds}
+\scriptsize
+\begin{tabular}{@{}lrp{4.6cm}@{}}
+\toprule
+Kind & $n$ & Examples \\
+\midrule
+Placement policy & 23 & Random, round robin, least loaded, MCT, cloud-only, edge-ward, Min-Min, Max-Min,
+seven batch metaheuristics, DQN, PPO, AURA and five ablations \\
+Simulation and experiment & 15 & Single run, policy comparison, experiment runner, sweep, decision trace, AURA
+evaluation, iFogSim EEG, DAG comparison, DQN and PPO training, security study, irrigation and retrieval
+experiments \\
+Analysis & 12 & ML lab, forecasting, crop health, deep image models, PCA, clustering, anomaly detection,
+federated learning, explanation, edge-AI profiling (tables, images), remote sensing \\
+Classifier & 11 & Majority baseline, logistic regression, naive Bayes, $k$-NN, decision tree, random forest,
+histogram gradient boosting, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}, SVM, MLP \\
+Regressor & 10 & Mean baseline, ridge, $k$-NN, tree, random forest, gradient boosting, XGBoost, LightGBM, SVR, MLP \\
+Optimiser & 9 & Random search, GA, PSO, ACO, GWO, WOA, NSGA-II, DQN, PPO \\
+Deep model & 7 & CNN, ResNet-18, EfficientNet-B0, LSTM, GRU, Transformer; YOLO (planned) \\
+Queue discipline & 6 & FCFS, EDF, priority, SJF, urgent-first EDF, AURA \\
+Anomaly detector & 5 & Robust $z$-score, Isolation Forest, LOF, one-class SVM, autoencoder \\
+Federated strategy & 5 & Centralised, local only, FedAvg, FedProx, hierarchical FedAvg \\
+Forecaster & 5 & Persistence, ridge, XGBoost, LightGBM, MLP on a look-back window \\
+Clustering & 4 & $k$-means, hierarchical, fuzzy $c$-means, DBSCAN \\
+DAG scheduler & 3 & HEFT, CPOP~\cite{topcuoglu2002heft}, AURA \\
+Data generator & 1 & Soil-moisture demonstration signal (simulated) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Infrastructure and application model}
+\emph{Nodes} have a layer, $k$ identical cores of speed $\mu$ (MIPS), memory, idle and peak power, a price per busy
+core-second, and optionally a mean time between failures (MTBF) and to repair (MTTR). \emph{Links} have a
+bandwidth $B$ and a one-way latency $d$. The topology designer offers presets; the default values and their
+sources are listed in Table~\ref{tab:presets}. Link technologies (Wi-Fi, 4G, 5G, LoRaWAN, Zigbee, BLE, NB-IoT,
+Ethernet, WAN) fill in typical bandwidth and latency values that the user is asked to replace with measured or
+cited ones. A generator builds farm networks from five numbers: farms, gateways per farm, edge devices per farm,
+fog servers and cloud servers. The default network has 4 farms, 8 gateways, 4 edge devices, 2 fog servers and one
+cloud server.
+
+\begin{table}[t]
+\centering
+\caption{Default device and link presets.}
+\label{tab:presets}
+\scriptsize
+\begin{tabular}{@{}lp{3.0cm}p{2.5cm}@{}}
+\toprule
+Preset & Values & Basis \\
+\midrule
+Edge device & 4 cores $\times$ 1,000 MIPS, 4 GB, 2.7/6.4 W idle/peak & Raspberry-Pi-4 class \\
+Fog server & 8 $\times$ 2,800 MIPS, 16 GB, 83.4/107.3 W & Power from iFogSim~\cite{gupta2017ifogsim} \\
+Cloud server & 32 $\times$ 4,480 MIPS, 128 GB, \$1.2$\times10^{-5}$ per core-s & Illustrative \\
+Gateway--edge & Wi-Fi, 20 Mbit/s, 6 ms & Latency from iFogSim \\
+Edge--fog & Ethernet, 100 Mbit/s, 4 ms & Latency from iFogSim \\
+Fog--cloud & WAN, 50 Mbit/s, 100 ms & Latency from iFogSim \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A \emph{workload} is a set of task classes. For each gateway and class, arrivals form a Poisson process with rate
+$\lambda = r \times \text{intensity}$, where $r$ is the class rate per gateway and the intensity scales the whole
+season (20 for a quiet period, 100 for the busy season in our studies). Lengths are fixed, uniform or exponential
+around the class mean. Table~\ref{tab:classes} shows the default agricultural mix. Its lengths and sizes are
+illustrative placeholders, as the workload editor states; they are recorded with every experiment so that results
+can be traced to them, and users are asked to replace them with values profiled from their own implementations.
+
+\begin{table}[t]
+\centering
+\caption{Default agricultural task classes (per gateway). Lengths and sizes are placeholders.}
+\label{tab:classes}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lllrrrrr@{}}
+\toprule
+Class & Priority & Result & Rate (/h) & Length (MI) & In (kB) & $D$ (s) & $\Phi$ (s) \\
+\midrule
+Irrigation decision & critical & valve & 30 & 300 & 0.5 & 2 & 30 \\
+Soil analysis & high & gateway & 60 & 1,000 & 2 & 10 & 60 \\
+Leaf disease & high & gateway & 6 & 20,000 & 500 & 30 & 120 \\
+Sensor aggregation & medium & stored & 12 & 2,000 & 20 & 60 & 300 \\
+Yield prediction & low & stored & 1 & 200,000 & 100 & 600 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Discrete-event engine}
+The engine processes arrival, transfer, start, finish, delivery, failure and repair events in time order, breaking
+ties by insertion order. Routes are minimum-latency paths (Dijkstra), and transferring $S$ bytes takes
+\begin{equation}
+  T(S) = \sum_{h \in \text{route}} \left( \frac{8S}{B_h} + d_h \right).
+\end{equation}
+Concurrent transfers do not share bandwidth in the current version (no link contention), which we list as a
+limitation. Each node is space-shared: a task occupies one core for $L/\mu$ seconds without preemption, and waiting
+tasks are ordered by the node's queue discipline. Power is linear in the share of busy cores,
+$P(t) = P_{\mathrm{idle}} + (P_{\max} - P_{\mathrm{idle}})\,\text{busy}(t)/k$, as in CloudSim and iFogSim; dynamic
+energy (the second term) is reported separately because idle energy is the same for every policy. Cloud cost is busy
+core-seconds times price. When failures are enabled, a node fails after an exponential time with mean MTBF and is
+repaired after an exponential time with mean MTTR; tasks on a failed node are re-dispatched or marked failed.
+
+Policies see the system only through a read-only view. They can read each node's backlog $W$ (committed work divided
+by $k\mu$), the estimated delivery time $T_{\mathrm{in}} + W + L/\mu + T_{\mathrm{out}}$, the urgent backlog, the time
+until a core is free and the failures observed so far. A policy may place a task online, defer it to a batch window
+(hybrid policies), keep it waiting (store and forward), or return several nodes (replication: the first copy to
+deliver completes the task and the others are cancelled).
+
+\emph{Reproducibility.} The workload, failures and randomised policies draw from separate streams derived from the
+run seed. The trace is generated once per seed and fingerprinted with SHA-256, and every algorithm in a replication
+replays the same trace (common random numbers~\cite{law2015simulation}). The same parameters and seed give identical
+metrics and fingerprints, which the test suite checks. The only exception is the scheduler's wall-clock decision
+time, which is measured and reported but not added to simulated time unless the user asks for it.
+
+\subsection{Stress scenarios}
+Every simulation form has a \emph{Scenario} choice (Table~\ref{tab:scenarios}). Early warnings are imperfect on
+purpose: in the monsoon scenario only 60\% of affected gateways are warned, and only 39\% of all warnings are true.
+
+\begin{table}[t]
+\centering
+\caption{Stress scenarios.}
+\label{tab:scenarios}
+\scriptsize
+\begin{tabular}{@{}lp{6.0cm}@{}}
+\toprule
+Scenario & What changes \\
+\midrule
+Normal & Every task carries its data age and freshness bound (Table~\ref{tab:classes}). \\
+Monsoon burst & Urgent arrivals 6$\times$ faster for up to 20 min from 40\% of the run, on half the gateways; 60\%
+of affected gateways warned 5--30 min ahead; 39\% of warnings true. \\
+Heat wave & Urgent arrivals 2.5$\times$ faster on all gateways for the middle half of the run; 90\% of gateways
+warned 10--30 min ahead; 80\% of warnings true. \\
+Cloud disconnection & Cloud unreachable for 30 min (or half the run) from 25\% of the run. \\
+Fog failure & First fog server down for 20 min (or a third of the run) from 30\% of the run. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Built-in policies}
+Table~\ref{tab:policies} lists the placement policies and queue disciplines. Edge-ward applies iFogSim's placement
+rule~\cite{gupta2017ifogsim} to each task: the first node on the route from the source towards the cloud whose
+backlog is under a threshold. Batch policies wait for the window to close (5\,s by default), so tasks whose
+deadlines are shorter than the window can miss them whatever the placement; the toolkit reports this rather than
+hiding it. The seven batch metaheuristics share an equal evaluation budget and the same four objectives
+(priority-weighted deadline misses, mean response time, dynamic energy and cloud cost) and were validated against
+brute force on small instances.
+
+\begin{table}[t]
+\centering
+\caption{Built-in placement policies and queue disciplines.}
+\label{tab:policies}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.35cm}p{5.85cm}@{}}
+\toprule
+Policy & Decision \\
+\midrule
+Random, round robin & Uniform or cyclic choice among eligible nodes (sanity bounds) \\
+Least loaded & Smallest backlog $W$ \\
+MCT & Smallest estimated delivery time~\cite{braun2001heuristics} \\
+Cloud-only & Least-loaded cloud node (iFogSim baseline) \\
+Edge-ward & First node towards the cloud with $W$ under a threshold \\
+Min-Min, Max-Min & Batch list heuristics~\cite{braun2001heuristics} \\
+GA, PSO, ACO, GWO, WOA, NSGA-II, random search & Batch search under a fixed evaluation
+budget~\cite{holland1975adaptation,kennedy1995pso,dorigo1996ant,mirjalili2014gwo,mirjalili2016woa,deb2002nsga2} \\
+DQN, PPO & Online; a network trained in the simulator scores each eligible
+node~\cite{mnih2015dqn,schulman2017ppo} \\
+AURA and ablations & Hybrid; Section~\ref{sec:aura} \\
+\midrule
+FCFS, EDF, priority, SJF & Arrival, absolute deadline, class, length \\
+Urgent EDF, AURA & Urgent tasks first, then earliest (effective) deadline \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+Response time runs from arrival at the gateway to delivery of the result. A deadline is met when the response time
+is at most $D$; failed tasks count as missed. The engine reports completion and deadline success (all tasks and
+urgent tasks), mean and 95th-percentile response time with its queueing, execution and transfer parts, total,
+dynamic and per-layer energy, data transferred and iFogSim's network usage, cloud cost, utilisation and load
+imbalance, the share of tasks per layer, decision time, makespan and failures. With data freshness enabled it adds
+effective-deadline success, stale decisions (AoI violations), decision value and the \emph{autonomy ratio}, the share
+of urgent tasks completed on edge or fog nodes without the cloud.
+
+\subsection{Experiment and statistics engine}
+An experiment is a frozen specification: a research question, a scenario, the algorithms (each a placement policy
+plus a queue discipline), the number of replications, the metrics and the significance level. It can be written in
+the browser or as a YAML file. Replication $r$ uses seed $s_0 + r$, and within a replication all algorithms process the
+same trace, so observations are paired. The engine reports means with Student-$t$ 95\% confidence intervals,
+Friedman tests~\cite{friedman1937ranks} with mean ranks and the Nemenyi critical difference~\cite{demsar2006statistical},
+two-sided Wilcoxon signed-rank tests~\cite{wilcoxon1945} with Holm's correction~\cite{holm1979}, and the
+Vargha--Delaney $A_{12}$ effect size~\cite{vargha2000a12,arcuri2011practical}. Machine-learning comparisons use seeded
+repeated $k$-fold cross-validation with preprocessing fitted inside each fold, and the Nadeau--Bengio corrected
+resampled $t$-test~\cite{nadeau2003inference}, because ordinary tests on overlapping folds are too optimistic. A
+finished experiment cannot be edited, only duplicated, and \emph{Run again} reproduces its numbers.
+
+\subsection{Reproducibility bundle and reports}
+Any finished job can be exported as a PDF report, a \LaTeX{} folder for Overleaf (booktabs tables and vector figures),
+an Excel workbook (means, confidence half-widths and significance marks in separate numeric columns, plus every run),
+figures as PDF, SVG and 300-dpi PNG, or a reproducibility bundle. The bundle adds the raw result, the parameters, an
+environment file (Python and package versions and the git commit) and a PowerShell script that re-runs the job.
+Reports restate the job's own numbers and caveats without interpreting them; every report built from synthetic data
+says so, and AURA reports list what is not implemented.
+
+\subsection{Graphical user interface}\label{sec:gui}
+The web interface groups 27 pages into six sections (Table~\ref{tab:pages}). Each page carries its capability
+status: 26 are implemented, and the resource-management page is marked simulated because it replays traced
+simulations rather than monitoring live devices. Beginner mode hides advanced parameters; researcher mode shows
+all of them. Every result carries its data-origin badge, long tasks run as background jobs with live progress and
+cancellation, and the interface is available in English and Hindi. Fig.~\ref{fig:gui} shows four pages.
+
+\begin{table*}[t]
+\centering
+\caption{Pages of the web interface: what the user can do and what the user can choose.}
+\label{tab:pages}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{2.3cm}p{6.6cm}p{8.1cm}@{}}
+\toprule
+Page & What the user can do & What the user can choose \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Monitor}} \\
+Overview & See platform status, version (git commit), recent jobs and plugin counts by status & -- \\
+Digital twin \& map & See every farm on one map, with fields coloured by available root-zone water and devices
+online or offline & Layers: fields, sensors, actuators, network \\
+Farms & Create farms on a map, draw fields, get daily irrigation advice & Crop, sowing date, soil texture, irrigation
+method or rainfed, root depth, stage lengths, efficiency \\
+IoT devices & Add devices on the map, view readings, manage tokens & Type (soil sensor, weather station, valve,
+gateway); simulated or real; noise and crop water use of simulated sensors \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Data}} \\
+Data acquisition & Upload datasets, map columns to sensor metrics, read a quality report, export tidy data & File
+(CSV, Excel, JSON); data origin; source and licence; column meanings; sheet \\
+Data retrieval framework & Process sensor streams at the edge; compare cloud and edge architectures on ground-truth
+scenarios & Architectures; injected faults (spikes, stuck sensors, drop-outs, frost, heat); thresholds, dead band,
+persistence, prediction horizon \\
+Data processing lab & Data quality and PCA; compare clustering methods; compare anomaly detectors & Features,
+imputation, scaling; algorithms and their settings; $k$ values; contamination; known labels; runs \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Agri-intelligence}} \\
+Smart irrigation & Daily FAO-56 water balance and advice; sensor-corrected balance; model-versus-sensor experiment &
+Field; weather source; strategies (model, sensor, fused, oracle); sensor noise, bias, drop-out; seasons \\
+Crop health & Upload labelled leaf photos, compare classifiers and deep models, diagnose new photos & Photo
+collection; classifiers or deep approaches (CNN, ResNet-18, EfficientNet-B0, frozen or fine-tuned); folds,
+repeats, photos per class \\
+Weather \& climate & Daily weather and reference evapotranspiration for a farm & Source (Open-Meteo, station file,
+synthetic); farm; dates \\
+Machine learning lab & Compare classifiers or regressors; save versions; predict with an explanation; forecast
+daily series & Dataset, target, features, preprocessing, models, folds, repeats, reference; look-back, horizon,
+test years \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Infrastructure}} \\
+Topology designer & Draw or generate networks, validate them, import and export JSON & Node types, cores, MIPS,
+memory, power, price; link technology, bandwidth, latency; MTBF and MTTR \\
+Resource management (simulated) & Per-node utilisation and queue heat maps, power per layer, down time and link
+traffic from a traced run & Traced job, time window \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Research}} \\
+Algorithm catalogue & Browse all 116 plugins with status, parameters and references; run any runnable plugin from
+its generated form & Filters by kind and status; the plugin's parameters \\
+Task scheduling & Run up to four schedulers on one workload and see why each placed a task where it did, which
+tasks one saved and the other missed, and a per-core timeline & Scenario, schedulers, traced tasks, time window \\
+Optimization lab & Benchmark metaheuristics on frozen scheduling windows; train and test DQN or PPO schedulers &
+Algorithms, evaluation budget, population, objective weights, instances; learner, episodes, hyper-parameters,
+energy and cost penalties \\
+Simulation & Run a saved network and workload; edit workloads & Topology, workload, placement policy, queue
+discipline, seed; per class: rate, length, sizes, memory, deadline \\
+Experiments & Define, run, repeat and export frozen experiments & Research question, scenario, algorithms,
+replications, metrics, significance level \\
+Performance evaluation & Evaluate AURA on all scenarios with hypothesis verdicts; parameter sweeps & Scenarios,
+algorithms and ablations, replications; swept parameter, values, reference \\
+Literature matrix & Import BibTeX or CSL JSON, remove duplicates, screen with PRISMA 2020, code papers & Source
+database, decisions, exclusion reasons, coding columns \\
+Advanced research modules & Federated learning, explainable AI, remote sensing, edge-AI profiling & Partition
+(column, IID, Dirichlet $\alpha$), strategies, rounds; model and rows to explain; scenes, indices, zones; models,
+compression, target device \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Platform}} \\
+Jobs & Follow live progress, cancel, open results & -- \\
+Projects & Group datasets, experiments and results & Active project \\
+Reports \& export & Download PDF, \LaTeX, Excel, figures or a reproducibility bundle & Job, format \\
+Security \& privacy & Check this installation; manage device identities, signed readings and HTTPS; run the
+security-aware scheduling study & Security modes, trust levels, task sensitivities \\
+Settings, Users & Theme, language, mode, system information; accounts and roles & Beginner or researcher; English or
+Hindi; roles \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begin{tabular}{@{}cc@{}}
+\includegraphics[width=0.485\textwidth]{screenshots/topology.png} &
+\includegraphics[width=0.485\textwidth]{screenshots/evaluation.png} \\[-1pt]
+\scriptsize (a) Topology designer & \scriptsize (b) Performance evaluation (AURA, 30 workloads) \\[3pt]
+\includegraphics[width=0.485\textwidth]{screenshots/scheduling.png} &
+\includegraphics[width=0.485\textwidth]{screenshots/cropdeep.png} \\[-1pt]
+\scriptsize (c) Task scheduling: decision trace & \scriptsize (d) Crop health: deep models \\
+\end{tabular}
+\caption{Four pages of the web interface. The side bar groups the 27 pages; badges show capability status and
+data origin.}
+\label{fig:gui}
+\end{figure*}
+
+\subsection{Recipe: running a study}
+A typical scheduling study takes six steps, all in the browser:
+\begin{enumerate}
+  \item \emph{Network.} In the topology designer, generate a farm network or draw one, and set measured link and
+  device values.
+  \item \emph{Workload.} In Simulation, start from the agricultural mix and set each class's rate, length, sizes and
+  deadline.
+  \item \emph{Policies.} Pick placement policies and queue disciplines from the catalogue, or add a new one as a
+  plugin (Fig.~\ref{lst:plugin}).
+  \item \emph{Experiment.} State the research question, choose a scenario, the algorithms and 30 replications, and
+  run it as a background job.
+  \item \emph{Inspect.} Read the results with confidence intervals and tests; trace individual decisions in Task
+  scheduling; sweep a parameter in Performance evaluation.
+  \item \emph{Report.} Export the \LaTeX{} tables and figures and archive the reproducibility bundle with the paper.
+\end{enumerate}
+Machine-learning studies follow the same pattern: register a dataset in Data acquisition, choose the target,
+features and models in the ML lab, run seeded cross-validation, save a version, and export.

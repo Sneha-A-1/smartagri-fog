@@ -1,0 +1,34 @@
+\section{Limitations, conclusions and future work}\label{sec:conclusion}
+
+\emph{Limitations.} All scheduling results come from simulation on synthetic workloads; no result in this paper comes
+from a field deployment. The default task lengths and sizes are placeholders until they are profiled from real
+implementations on laptop and Raspberry-Pi-class hardware, and the cloud price is illustrative. The network model has no
+link contention, link failures or mobility. AURA does not preempt running tasks or switch tasks to lighter variants, and
+its energy hypothesis (H4) was not supported. The DQN and PPO baselines are small CPU implementations trained for minutes;
+better-trained agents may do better. The forecasting and leaf-image studies use real public data, but from a few sites and
+one crop; the crop, anomaly and clustering studies use synthetic samples. The remote-sensing blocks are demonstration
+rectangles. The resource-management page replays traced simulations and is marked simulated, and the YOLO detector is
+listed as planned and refuses to run.
+
+\emph{Conclusions.} \sys{} shows that a single toolkit can carry an agricultural computing study from farm description
+and data acquisition, through simulation, scheduling and learning, to statistically tested and exportable results, while
+saying plainly which parts are implemented, simulated or planned and which data are real. Its 27 pages turn each study
+into choices a user can make in a form, and its headless core keeps results identical between the interface, scripts and
+notebooks. The fifteen case studies illustrate the range of questions it supports. The AURA evaluation shows the value of
+evaluating against strong baselines and ablations with 30 paired workloads: data-age awareness and anticipation gave large
+gains when the cloud was lost, and small or no gains, sometimes small losses, in the other scenarios.
+
+\emph{Future work.} We plan to profile the task classes on real hardware and replace the placeholder workload, add link
+contention and link failures to the network model, implement preemption and light task variants in AURA, implement the
+planned YOLO detector for in-field images, extend the Kalman filter to estimate model bias, and validate the platform with
+real sensors and gateways on partner farms. A second cross-simulator comparison, against iFogSim2 or YAFS, would further
+anchor the simulator.
+
+\section*{Software availability}
+\sys{} is developed in a version-controlled repository with automated tests and continuous integration. The source code,
+the saved results behind every number in this paper (parameters, versions and fingerprints), and the reproducibility
+bundles are available from the corresponding author on request. [Authors: replace this sentence with the public
+repository URL and licence when the code is released.]
+
+\section*{Acknowledgements}
+[Authors: add acknowledgements and funding here, or remove this section.]

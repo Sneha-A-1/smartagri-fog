@@ -1,0 +1,49 @@
+\section{Introduction}\label{sec:intro}
+
+Farms are becoming networks of sensors, actuators and software. Soil-moisture probes, weather stations, cameras and
+valves feed irrigation scheduling, disease detection, yield estimation and farm management
+\citep{wolfert2017bigdata,tzounis2017iotagri,elijah2018overview,farooq2019survey,friha2021future}. Many of these
+decisions are time-critical in a specific way. An irrigation command has to reach the valve within seconds of being
+requested, but it is also only as good as the soil reading behind it: a decision delivered on time from a reading taken
+long ago can be as wrong as a late one. Agricultural computing therefore has to meet two clocks at once, the deadline
+of the decision and the age of its data.
+
+Sending every reading to a distant cloud serves neither clock well in rural areas. Rural links are slow, costly and
+intermittent \citep{ahmed2018rural}, and demand rises exactly when conditions are worst. In India, extreme rain events
+over the central region became more frequent and more intense in the second half of the twentieth century
+\citep{goswami2006extreme}, and a monsoon cloudburst or a heat wave brings bursts of irrigation, stress and
+disease checks at the same moment that links and power become unreliable. Fog and edge computing move computation
+onto devices and regional servers between the sensors and the cloud \citep{bonomi2012fog,shi2016edge}, and
+agricultural systems built on cloud--fog--edge combinations are now common
+\citep{kalyani2021survey,ogrady2019edge,zamora2019platform,kalyani2024twins}. What they leave open is the
+resource-management question this paper addresses: \emph{which farm task should run where, and when}, given its deadline,
+the age of its data, energy, cloud cost, and a cloud that may disappear.
+
+Three gaps motivate this work. First, scheduling studies for agricultural IoT usually optimise latency and energy for a
+steady average load \citep{alharbi2021energy,agarwal2025irrigation,sohrabi2025offloading}; the age of the data behind a
+decision, studied as the Age of Information (AoI) in networking \citep{kaul2012aoi,abdelmagid2019aoi,yates2021aoi}, is
+rarely part of the deadline. Second, weather-driven surges, the imperfect warnings that precede them, and outages of
+the cloud or a fog server are seldom modelled together, although they are the conditions under which farm decisions
+matter most. Third, comparisons are often made on single runs or on workloads that differ between algorithms, which
+makes small differences hard to trust \citep{arcuri2011practical}.
+
+This paper presents a freshness-aware cloud--fog--edge framework for smart agriculture and evaluates it under these
+conditions. Its contributions are:
+\begin{enumerate}
+  \item An \emph{edge data-retrieval layer} at the farm gateway that validates sensor streams (range, spikes, stuck
+  sensors), smooths them, raises alerts with persistence and hysteresis, predicts threshold crossings, reduces traffic
+  by send-on-delta, and hands each resulting task to the scheduler with the timestamp of its newest reading.
+  \item An \emph{effective deadline} for every task, the earlier of its response deadline and the moment its data
+  become stale, and \emph{AURA} (Age- and Urgency-aware Reliable Allocation), a two-tier scheduler that places urgent
+  tasks on arrival by a decision value built on that deadline, plans strategic tasks in windows with NSGA-II, replicates
+  critical tasks on unreliable nodes, and reserves edge capacity in advance from weather warnings.
+  \item An evaluation under five agricultural scenarios (normal load, monsoon burst, heat wave, cloud outage and
+  fog-server failure) with seeded, paired workloads: 1,950 simulations comparing AURA with seven baselines, including
+  two reinforcement-learning schedulers, and five ablations, analysed with non-parametric tests and effect sizes.
+  \item A frank account of where the framework helps and where it does not, including two hypotheses that were only
+  partly supported and one that was not.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:methods} describes the framework, the simulation model
+and the experimental design. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses their
+meaning for farm deployments and their limits, and Section~\ref{sec:conclusion} concludes.

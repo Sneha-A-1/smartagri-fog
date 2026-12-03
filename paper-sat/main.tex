@@ -1,0 +1,70 @@
+%% Manuscript for Smart Agricultural Technology (Elsevier).
+%% Build: latexmk -pdf main.tex   (or upload the folder to Overleaf; it compiles with pdfLaTeX)
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,backgrounds}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{lineno}
+\usepackage{setspace}
+
+\definecolor{focal}{HTML}{0B4F9C}
+\definecolor{edgecol}{HTML}{E8F1FC}
+\definecolor{fogcol}{HTML}{DDF5EE}
+\definecolor{cloudcol}{HTML}{F3F3F3}
+\definecolor{fieldcol}{HTML}{FDF3D6}
+
+\newcommand{\aura}{AURA}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+\journal{Smart Agricultural Technology}
+
+\begin{document}
+\typeout{TEXTWIDTH=\the\textwidth}
+\linenumbers
+
+\begin{frontmatter}
+
+\title{Freshness-aware scheduling of farm IoT decisions across edge, fog and cloud under weather stress}
+
+\author[geu]{Sneha\corref{cor1}}
+\ead{snehaji7456@gmail.com}
+\author[geu]{Prabh Deep Singh}
+\ead{ssingh.prabhdeep@gmail.com}
+\author[geu]{Vikas Tripathi}
+\ead{vikastripathi.cse@geu.ac.in}
+\cortext[cor1]{Corresponding author.}
+\affiliation[geu]{organization={Department of Computer Science and Engineering, Graphic Era (Deemed to be University)},
+            city={Dehradun},
+            state={Uttarakhand},
+            country={India}}
+
+\input{sections/abstract}
+
+\end{frontmatter}
+\newpage
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+\input{sections/declarations}
+
+\bibliographystyle{elsarticle-num-names}
+\bibliography{refs}
+
+\end{document}

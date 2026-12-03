@@ -45,3 +45,13 @@ paper/*.fdb_latexmk
 paper/*.fls
 paper/*.log
 paper/*.out
+
+# LaTeX build files for the Smart Agricultural Technology manuscript
+paper-sat/*.aux
+paper-sat/*.bbl
+paper-sat/*.blg
+paper-sat/*.fdb_latexmk
+paper-sat/*.fls
+paper-sat/*.log
+paper-sat/*.out
+paper-sat/*.spl

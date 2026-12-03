@@ -1,0 +1,150 @@
+\section{Results}\label{sec:results}
+
+\subsection{Edge data retrieval}\label{sec:res-drf}
+Table~\ref{tab:retrieval} compares the four architectures over the ten ground-truth scenarios. Processing at the edge
+changed how fresh the data were far more than how good the alerts were. The retrieval layer and cloud processing of every
+reading produced identical alerts (F1 0.79, 0.73 false alarms per day), because both ran the same validation, persistence
+and prediction logic; what differed was where it ran. At the gateway, urgent tasks reached the scheduler with data
+0.02\,min old instead of 15.3\,min, frost and heat were detected 18.8\,min after onset instead of 34.0\,min, 19\% of readings
+were transmitted instead of 98\%, and the soil series reconstructed from transmitted readings was more accurate
+(RMSE 0.0063 against 0.0147\,m$^3$\,m$^{-3}$), because readings were smoothed before reduction.
+
+A gateway that only forwards changes was the fastest at detection (8.5\,min) but raised 15.6 false alarms per day and
+detected no stuck sensor. Duty cycling the sensors gave the highest F1 (0.89), since fewer readings gave noise fewer
+chances to cross a threshold, but it detected frost and heat about two hours late and gave no early warnings. Early
+warnings themselves were unreliable: 60\% of events were predicted before onset, but only 39\% of warnings came true,
+because a straight-line trend misreads the nightly fall in temperature as heading for frost. All differences between the
+architectures were significant (Friedman tests, $p < 0.001$) except event recall, which was close to 1 for all four.
+
+\begin{table}[!htbp]
+\centering
+\caption{Data retrieval architectures: means over ten seeded 20-day scenarios with known ground truth (synthetic data).}
+\label{tab:retrieval}
+\small
+\input{tables/retrieval}
+\end{table}
+
+\subsection{Scheduling across scenarios}\label{sec:res-aura}
+Fig.~\ref{fig:scenarios} shows urgent deadlines met and stale decisions for AURA and the seven baselines, and
+Table~\ref{tab:aura} gives all thirteen algorithms with significance marks. The cloud outage separated the schedulers.
+With the cloud unreachable for 15 minutes, AURA met 93.93\% of urgent deadlines, against 67.44\% for edge-ward and
+67.43\% for least loaded, the best baselines, 56.46\% for MCT, 53.36\% for the DQN, 51.19\% for PPO and 50.01\% for
+cloud-only. Its share of stale decisions was 4.43\%, against 19.99\% for edge-ward and least loaded and 41.67--50.46\% for
+the other baselines. AURA was significantly better than each of the seven baselines on both metrics.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_scenarios.pdf}
+\caption{Urgent deadlines met (a) and stale decisions (b) for AURA and seven baselines in five scenarios. Markers are means
+over 30 seeded workloads that every algorithm processed; bars are 95\% confidence intervals, mostly narrower than the
+markers. Markers in a scenario are offset vertically only for legibility. Synthetic workloads.}
+\label{fig:scenarios}
+\end{figure}
+
+In the monsoon burst AURA met 99.86\% of urgent deadlines, statistically tied with edge-ward (99.75\%) and PPO (99.38\%)
+and significantly ahead of least loaded (98.45\%), the DQN (95.53\%), cloud-only (74.82\%) and MCT (70.91\%). It made
+the fewest stale decisions (1.10\%, against 1.92\% for edge-ward, the next lowest). In the heat wave AURA met 99.94\%;
+edge-ward (99.98\%) and PPO (100.00\%) were slightly but significantly better, and AURA again made the fewest stale
+decisions (1.05\%, against 1.31\% for the DQN). In normal load and under the fog-server failure, AURA and every baseline met at
+least 99.8\% of urgent deadlines, and six of the seven baselines were slightly but significantly better than AURA
+(99.93\% and 99.88\%; the largest gap was 0.12 percentage points). In these two scenarios edge-ward and cloud-only also made
+slightly fewer stale decisions than AURA (for example 1.00\% and 0.93\% against 1.04\% in normal load). MCT, which sends
+each task to the node with the earliest estimated delivery, kept almost all urgent work on edge and fog nodes (autonomy
+91--94\%) and collapsed in the two surge scenarios (70.91\% and 68.38\%) as those nodes saturated; giving MCT AURA's queue
+discipline, which serves urgent tasks first, raised these figures only to 77.60\% and 81.11\%.
+
+\begin{table}[!htbp]
+\centering
+\caption{Urgent deadlines met (Urg.) and stale decisions (Stale), \%, mean of 30 seeded workloads per scenario
+(1,950 simulations). Bold: best value in the column. $^{\triangledown}$ significantly worse than AURA;
+$^{\blacktriangle}$ significantly better than AURA (paired Wilcoxon, Holm-corrected over 12 comparisons,
+$\alpha = 0.05$). Higher is better for Urg., lower for Stale. Synthetic workloads.}
+\label{tab:aura}
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\input{tables/aura_results}
+\end{table}
+
+\subsection{Hypotheses}\label{sec:res-hyp}
+Table~\ref{tab:hypotheses} summarises the four hypotheses. H1 was \emph{mixed}: supported in the cloud outage, tied or
+better in the monsoon burst, and not supported in the heat wave and the fog-server failure, where AURA was within
+0.12 percentage points of the best baseline but significantly behind some. H3 was \emph{supported}: during the outage AURA
+completed 82.8\% of urgent tasks on edge and fog nodes, more than MCT (75.2\%), the DQN (73.4\%), least loaded (57.3\%),
+PPO (54.9\%) and edge-ward (53.7\%), all significantly. H2 and H4 are examined in the next two subsections.
+
+\begin{table}[!htbp]
+\centering
+\caption{Verdicts on the four hypotheses.}
+\label{tab:hypotheses}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{6.3cm}@{}}
+\toprule
+& Hypothesis & Verdict & Evidence \\
+\midrule
+H1 & More urgent deadlines and fewer stale decisions under bursts and failures & Mixed & Outage: 93.9\% vs 67.4\% urgent, 4.4\% vs 20.0\% stale. Monsoon: tied on urgent, fewest stale. Heat wave and fog failure: some baselines slightly better on urgent \\
+H2 & Anticipatory beats static reservation during surges & Mixed & Better than 30\% and 45\% static in the heat wave; a 60\% static share matches it; no difference in the monsoon \\
+H3 & More urgent work without the cloud during an outage & Supported & 82.8\% of urgent tasks on edge or fog, against at most 75.2\% \\
+H4 & Strategic tier lowers energy and cost without hurting urgent deadlines & Not supported & Energy $-13$ to $-35$\%, urgent $+0.9$ to $+7.3$ points, but cloud cost $+52$ to $+202$\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What each mechanism contributes}\label{sec:res-mech}
+Fig.~\ref{fig:mechanisms} isolates three mechanisms. Removing the data-age deadline raised stale decisions in every
+scenario (Fig.~\ref{fig:mechanisms}a): by 84\% in normal load (1.04\% to 1.92\%), 77\% in the monsoon burst, 73\% in the
+heat wave, 113\% under the fog-server failure, and 19\% in the cloud outage (4.43\% to 5.29\%), all significant. The price
+was small. Without the data-age deadline, urgent deadline success was slightly higher in the heat wave (99.97\% against
+99.94\%) and the fog-server failure (99.92\% against 99.88\%) and not significantly different elsewhere, including the
+outage (94.93\% against 93.93\%). The effective deadline therefore trades a few hundredths of a percentage point of response
+deadlines for 16--53\% fewer stale decisions.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_mechanisms.pdf}
+\caption{Contribution of AURA's mechanisms. (a) Stale decisions with and without the data-age (effective) deadline, mean
+and 95\% confidence interval over 30 workloads. (b) Change in dynamic energy and cloud cost when the strategic tier is added
+(full AURA relative to single-tier AURA). (c) Heat wave: urgent deadlines met with a fixed reservation of 30, 45 or 60\% of
+each edge device (points, 95\% CI) against AURA's anticipatory reservation (line and band). Synthetic workloads.}
+\label{fig:mechanisms}
+\end{figure}
+
+The strategic tier changed energy and cost in opposite directions (Fig.~\ref{fig:mechanisms}b). Compared with
+single-tier AURA, which places every task with the Tier-1 rule, full AURA used 13--35\% less dynamic energy and met
+0.9--7.3 percentage points more urgent deadlines, but its cloud cost was 52--202\% higher, because NSGA-II moved more strategic
+work to the cloud. Compared with edge-ward, AURA used 1.2--2.1 times the dynamic energy at
+33--39\% lower cloud cost (for example 95.4\,kJ and US\$0.235 against 47.2\,kJ and US\$0.385 per run in normal load).
+H4, which required lower energy \emph{and} lower cost, is therefore not supported. The single-tier variant was the weakest
+AURA variant on urgent deadlines in every scenario (86.67\% in the outage), which suggests that planning strategic work in
+windows is what keeps edge capacity free for urgent tasks.
+
+Reservation mattered mainly in the heat wave, the longer surge (Fig.~\ref{fig:mechanisms}c). There, anticipatory
+reservation met more urgent deadlines than a static 30\% share (99.942\% against 99.884\%; $A_{12} = 0.81$, $p < 0.001$)
+and a static 45\% share (99.912\%; $A_{12} = 0.70$, $p = 0.002$), but a static 60\% share matched it (99.936\%;
+$p = 0.23$) and made marginally fewer stale decisions (1.045\% against 1.049\%; $p = 0.03$). In the monsoon burst no static
+share differed from anticipation on urgent deadlines ($p \geq 0.11$). Removing reservation or reliability changed urgent
+success by less than one percentage point in every scenario; none of these scenarios contained random node failures, only
+the scheduled outages, which is where the reliability term would act. H2 is therefore \emph{mixed}: anticipation is better
+than a poorly sized static reservation, but a generous static share achieves the same in these scenarios.
+
+\subsection{Scale, load and computing cost}\label{sec:res-scale}
+Fig.~\ref{fig:scale} shows how the policies behaved as farms were added to a network with two fog servers. Up to eight
+farms, every policy met at least 99.8\% of urgent deadlines. At 16 farms (51,473 tasks per 15-minute run), least loaded
+fell to 94.6\% and MCT to 98.5\%, while edge-ward (99.9\%) and AURA (98.8\%) held, and AURA made the fewest stale decisions at
+every size (2.1\% at 16 farms, against 2.5--5.9\% for the others). With five workloads per size, these are trends rather than
+tested differences. Raising the load intensity on four farms from 20 to 140 left AURA (99.71\% urgent deadlines at 140),
+least loaded (99.75\%) and edge-ward (100\%) almost unaffected, while MCT fell to 84.3\%.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_scale.pdf}
+\caption{Behaviour as farms are added (two fog servers, intensity 60, 15 simulated minutes). (a) Urgent deadlines met and
+(b) stale decisions, mean and 95\% confidence band over five seeded workloads; (c) wall-clock time of one simulation.
+Synthetic workloads.}
+\label{fig:scale}
+\end{figure}
+
+AURA's planning has a computing cost. A 30-minute simulation of the four-farm network took 8.1\,s with AURA on a two-core
+development machine, against 1.9\,s for MCT, 2.8\,s for single-tier AURA and 1.2\,s for edge-ward; the learned
+schedulers took 10.1\,s (DQN) and 28.0\,s (PPO) including their training. Most of AURA's time is the NSGA-II planning,
+360 windows per run. In the farm sweep its run time grew from 2.1\,s to 12.1\,s per 15-minute simulation
+(Fig.~\ref{fig:scale}c), well below real time, but more than twice that of every greedy rule at every size.

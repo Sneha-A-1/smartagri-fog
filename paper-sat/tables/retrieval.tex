@@ -1,0 +1,15 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.0cm}rrrr@{}}
+\toprule
+Metric & \shortstack[r]{Cloud\\raw} & \shortstack[r]{Cloud duty-\\cycled} & \shortstack[r]{Edge send-\\on-delta} & \shortstack[r]{Edge\\DRF} \\
+\midrule
+Alert F1 score & 0.79 & 0.89 & 0.66 & 0.79 \\
+False alarms per day & 0.73 & 0.47 & 15.57 & 0.73 \\
+Time to detect frost or heat (min) & 34.0 & 115.0 & 8.5 & 18.8 \\
+Events with an early warning (\%) & 60 & 0 & 0 & 60 \\
+Early warnings that came true (\%) & 39 & n/a & n/a & 39 \\
+Stuck-sensor episodes detected (\%) & 100 & 100 & 0 & 100 \\
+Data age at the scheduler (min) & 15.25 & 15.25 & 0.02 & 0.02 \\
+Readings transmitted (\%) & 98 & 25 & 48 & 19 \\
+Soil reconstruction RMSE (m$^3$\,m$^{-3}$) & 0.0147 & 0.0146 & 0.0147 & 0.0063 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,29 @@
+\begin{abstract}
+Smart-farm decisions, such as opening an irrigation valve, are useful only if made in time and from recent sensor
+data. In rural areas the cloud link is slow and can fail, and demand surges during monsoon
+bursts and heat waves. We present a freshness-aware cloud--fog--edge framework that couples an edge
+data-retrieval layer with a two-tier scheduler, AURA. The retrieval layer cleans and reduces sensor streams at the gateway
+and stamps each task with the time of its newest reading. AURA places urgent tasks on arrival by a
+decision value that combines deadline, data age and node reliability, plans other tasks every 5\,s with NSGA-II, and
+reserves edge capacity from weather warnings. In simulation, the retrieval layer delivered data 0.02\,min old to the
+scheduler, against 15.3\,min for cloud processing, while sending 19\% of readings with the same alert quality. AURA was
+compared with seven baselines, two of them learned, and five ablations in
+1,950 simulations of a four-farm network (five scenarios, 30 paired workloads each). During a
+15-minute cloud outage, AURA met 93.9\% of urgent deadlines against 67.4\% for the best baseline, with 4.4\% stale
+decisions against 20.0\%. In the other scenarios it was within 0.12 percentage points of the best baseline. Removing the
+data-age deadline raised stale decisions by 19--113\%. The strategic tier cut dynamic energy by 13--35\% but raised
+cloud cost by 52--202\%.
+\end{abstract}
+
+\begin{highlights}
+\item Edge retrieval gives the scheduler sensor data 0.02 min old instead of 15 min
+\item Data-age deadlines cut stale farm decisions by 16--53\% in simulation
+\item In a cloud outage, AURA met 94\% of urgent deadlines; the best baseline met 67\%
+\item Planning strategic tasks saves energy but raises cloud cost: a stated trade-off
+\item 1,950 paired simulations with ablations, DQN and PPO baselines and tests
+\end{highlights}
+
+\begin{keyword}
+Smart agriculture \sep Fog computing \sep Edge computing \sep Task scheduling \sep Age of information \sep
+Irrigation \sep Internet of Things
+\end{keyword}

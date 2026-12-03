@@ -1,0 +1,46 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{What the results mean for farm deployments}
+The clearest result is about connectivity. When the cloud was reachable, every reasonable policy kept urgent farm
+decisions on time: edge-ward, least loaded, the learned schedulers and AURA all met more than 99.7\% of urgent
+deadlines in normal load and under the fog-server failure, and AURA's design brought no gain there. When the cloud
+link was lost for 15 minutes, policies that had come to rely on it failed one urgent decision in three or worse, and one
+in five decisions acted on stale data. AURA kept 93.9\% of urgent decisions on time and 95.6\% fresh, because it already
+kept urgent work on the farm and held capacity back for it. For rural deployments, where outages are expected rather
+than exceptional \citep{ahmed2018rural}, the scheduler's behaviour during an outage is therefore the property worth
+designing for, and average-load comparisons can hide it.
+
+The second result is that data freshness is cheap to add and is worth adding to any scheduler. The effective deadline
+of Eq.~\eqref{eq:deff} is a single comparison per task. In these simulations it cut stale decisions by 16--53\% while
+changing response-deadline success by at most a few hundredths of a percentage point in normal and surge conditions. A
+stale irrigation decision is not harmless: it opens or keeps closed a valve on the basis of a soil state that may no
+longer hold. The retrieval layer makes the effective deadline meaningful by delivering data minutes rather than a
+quarter of an hour old, and it does so while sending a fifth of the readings, which matters on metered or low-power rural
+links.
+
+The third result concerns the energy--cost trade-off. Planning strategic work with NSGA-II lowered dynamic energy on
+the farm and fog nodes but sent more work to the paid cloud. Which side of this trade-off is preferable depends on the
+farm: solar-powered edge devices and an affordable cloud favour AURA's choice, a cheap mains-powered fog server and an
+expensive or metered uplink favour edge-ward placement. A cost or energy budget in the planner's objective would let an
+operator choose, and we did not tune the weights for either. Finally, the reservation study gives a practical rule: when
+surges cannot be predicted well, as with the 39\% precision of the monsoon warnings here, a generous static reservation
+of edge capacity is as good as anticipation and simpler to operate.
+
+\subsection{Comparison with learned schedulers}
+The DQN and PPO agents were competitive in normal load and the heat wave and failed badly in the outage (53.4\% and
+51.2\% of urgent deadlines). They were trained for 20 and 40 episodes on workloads of the same scenario, so they had seen
+outages, and they still learned policies that depended on the cloud. These are small CPU agents, each trained for less than half a minute per run;
+better state features, longer training or reward shaping for freshness may change the picture, and we report them as
+baselines of moderate strength, not as the best that learning can do.
+
+\subsection{Limitations}\label{sec:limits}
+All results come from simulation with synthetic workloads; none comes from a field deployment. The task lengths and data
+sizes in Table~\ref{tab:classes} are representative values, not measurements of particular implementations, and the cloud
+price is illustrative; absolute energies and costs depend on both, although the comparisons between algorithms use
+identical values. The network model has no link contention, no link failures other than the scheduled outage, and no
+mobility. AURA does not preempt running strategic tasks. The weather warnings come from a simple trend predictor whose
+false alarms reserve capacity that is not used; a predictor that knows the daily cycle or uses a weather forecast should
+help. The retrieval experiment uses ten scenarios with one crop at one latitude, and its ground truth comes from an
+FAO-56 water balance \citep{allen1998fao56} rather than measured soil moisture. The scale sweep used five workloads per
+size, too few for significance tests at the corrections used. Finally, the simulator was validated against queueing
+theory and against one published fog study, which it reproduced only in part.

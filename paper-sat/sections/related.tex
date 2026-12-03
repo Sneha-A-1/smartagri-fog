@@ -1,0 +1,36 @@
+\section{Related work}\label{sec:related}
+
+\subsection{Cloud--fog--edge computing in agriculture}
+Surveys of agricultural IoT describe a shift from cloud-only data platforms towards processing near the field
+\citep{elijah2018overview,farooq2019survey,friha2021future}. \citet{kalyani2021survey} reviewed how cloud, fog and edge
+computing are combined in smart agriculture and proposed a combined architecture; \citet{ogrady2019edge} discussed when
+edge computing is a tractable model for agriculture. Platforms and architectures have been built for precision
+agriculture \citep{ferrandez2016platform}, for smart farming on edge and cloud computing \citep{zamora2019platform}, for
+dairy farming with fog-assisted microservices \citep{taneja2019smartherd}, for environmental monitoring whose alertness
+is adjusted to forecast wildfire risk \citep{tsipis2020alertness}, for digital twins of crop farms
+\citep{kalyani2024twins} and for the network of a fog--cloud farming system \citep{biheng2025network}. These works
+establish the architecture; they do not study how tasks should be scheduled when the data behind them age or when the
+cloud is lost.
+
+\subsection{Scheduling and offloading for agricultural IoT}
+\citet{alharbi2021energy} formulated the placement of agricultural applications on an edge--fog--cloud architecture as
+a mixed-integer linear programme that minimises power consumption, with a heuristic for larger instances.
+\citet{agarwal2025irrigation} proposed a latency-aware and energy-efficient fog framework for IoT-based irrigation
+control, and \citet{sohrabi2025offloading} a fog-based architecture with a task-offloading method for smart irrigation.
+More generally, fog application placement has been surveyed by \citet{mahmud2020application}, and simulators such as
+iFogSim \citep{gupta2017ifogsim}, iFogSim2 \citep{mahmud2022ifogsim2}, EdgeCloudSim \citep{sonmez2018edgecloudsim} and
+YAFS \citep{lera2019yafs} are the usual tools for evaluating such policies. Classic list heuristics (minimum completion
+time, Min-Min) \citep{braun2001heuristics}, evolutionary multi-objective search \citep{deb2002nsga2} and deep
+reinforcement learning \citep{mnih2015dqn,schulman2017ppo} are standard baselines. The agricultural studies above
+optimise latency and energy; the present work adds the age of the data to the deadline, models weather surges with
+imperfect warnings and outages explicitly, and compares against both greedy and learned schedulers on identical
+workloads.
+
+\subsection{Data freshness and edge data reduction}
+The Age of Information measures how old the newest information at a receiver is \citep{kaul2012aoi}; its role in IoT
+monitoring and control is reviewed by \citet{abdelmagid2019aoi} and \citet{yates2021aoi}. In agriculture, AoI has been
+used to place and schedule LoRaWAN sensors \citep{shinko2026aoi}. At the data level, send-on-delta reporting transmits a
+reading only when it has changed by more than a dead band \citep{miskowicz2006sod}, and robust filters such as the
+Hampel identifier \citep{hampel1974influence} remove spikes before decisions are made. The framework presented here
+joins these strands: the gateway reduces and cleans data, records how old they are, and the scheduler treats that age
+as a deadline in its own right.

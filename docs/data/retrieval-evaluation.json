@@ -1,0 +1,2258 @@
+{
+ "data_origin": "synthetic",
+ "kind": "simulation.strategy_comparison",
+ "title": "Data retrieval architectures",
+ "description": "10 synthetic scenarios of 20 days: 10 soil-moisture probes and a weather station read every 15 min, about 11 stress, frost and heat events each, with noise, spikes (0.5%), stuck sensors and 2% missing readings. Cloud uploads every 15 min. Every architecture saw the same scenarios.",
+ "params": {
+  "fields": 10,
+  "days": 20,
+  "interval_min": 15,
+  "latitude": 28.6,
+  "start": "2026-02-10",
+  "crop": "wheat",
+  "soil_noise": 0.01,
+  "temp_noise": 0.3,
+  "spike_prob": 0.005,
+  "stuck_episodes": 0.3,
+  "dropout": 0.02,
+  "frost_nights": 2,
+  "heat_days": 1,
+  "seed": 1,
+  "architectures": [
+   "cloud_raw",
+   "cloud_periodic",
+   "edge_sod",
+   "edge_drf"
+  ],
+  "replications": 10,
+  "upload_min": 15.0,
+  "duty_factor": 4,
+  "persistence": 2,
+  "soil_smoothing_min": 60.0,
+  "soil_deadband": 0.01,
+  "horizon_min": 360.0
+ },
+ "labels": {
+  "cloud_raw": "Cloud: all readings uploaded in batches",
+  "cloud_periodic": "Cloud: duty-cycled sensors, batched uploads",
+  "edge_sod": "Edge: send-on-delta, no validation",
+  "edge_drf": "Edge: full data retrieval framework"
+ },
+ "metric_info": {
+  "f1": [
+   "Alert F1 score",
+   "higher",
+   "Harmonic mean of alert precision and event recall"
+  ],
+  "precision": [
+   "Alert precision",
+   "higher",
+   "Share of alerts that correspond to a real event"
+  ],
+  "recall": [
+   "Event recall",
+   "higher",
+   "Share of real stress, frost and heat events alerted"
+  ],
+  "false_alarms_per_day": [
+   "False alarms per day",
+   "lower",
+   "Alerts with no real event nearby"
+  ],
+  "time_to_detect_min": [
+   "Time to detect frost and heat (min)",
+   "lower",
+   "Decision time minus true onset"
+  ],
+  "early_warning_share": [
+   "Events with an early warning",
+   "higher",
+   "Share of events predicted before onset"
+  ],
+  "early_warning_precision": [
+   "Early warnings that came true",
+   "higher",
+   "Share of warnings followed by a real event"
+  ],
+  "fault_recall": [
+   "Stuck sensors detected",
+   "higher",
+   "Share of stuck-sensor episodes flagged"
+  ],
+  "urgent_aoi_min": [
+   "Age of data at the scheduler (min)",
+   "lower",
+   "Urgent tasks: arrival minus newest sample time"
+  ],
+  "transmitted_share": [
+   "Readings transmitted",
+   "lower",
+   "Share of raw readings sent upstream"
+  ],
+  "soil_rmse": [
+   "Soil reconstruction error (m3/m3)",
+   "lower",
+   "RMSE of the transmitted soil series vs the truth"
+  ]
+ },
+ "summary": {
+  "f1": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.7869034946655009,
+    "std": 0.04738913536701503,
+    "ci_low": 0.7530033494127281,
+    "ci_high": 0.8208036399182738,
+    "half_width": 0.03390014525277287
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.8924353673487266,
+    "std": 0.029454570952905174,
+    "ci_low": 0.871364836605163,
+    "ci_high": 0.9135058980922903,
+    "half_width": 0.021070530743563656
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.6641471606022649,
+    "std": 0.05451137640527971,
+    "ci_low": 0.6251520710367817,
+    "ci_high": 0.703142250167748,
+    "half_width": 0.03899508956548319
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.7869034946655009,
+    "std": 0.04738913536701503,
+    "ci_low": 0.7530033494127281,
+    "ci_high": 0.8208036399182738,
+    "half_width": 0.03390014525277287
+   }
+  },
+  "precision": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.6550674734957476,
+    "std": 0.06548852106101251,
+    "ci_low": 0.6082198076929469,
+    "ci_high": 0.7019151392985482,
+    "half_width": 0.04684766580280062
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.8118481936839463,
+    "std": 0.0382542590232322,
+    "ci_low": 0.7844827453088866,
+    "ci_high": 0.8392136420590061,
+    "half_width": 0.02736544837505977
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.49943351554434035,
+    "std": 0.06167614970817129,
+    "ci_low": 0.4553130559169194,
+    "ci_high": 0.5435539751717613,
+    "half_width": 0.04412045962742093
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.6550674734957476,
+    "std": 0.06548852106101251,
+    "ci_low": 0.6082198076929469,
+    "ci_high": 0.7019151392985482,
+    "half_width": 0.04684766580280062
+   }
+  },
+  "recall": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.9916666666666666,
+    "std": 0.026352313834736504,
+    "ci_low": 0.9728153569766815,
+    "ci_high": 1.0105179763566516,
+    "half_width": 0.01885130968998505
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.9916666666666666,
+    "std": 0.026352313834736504,
+    "ci_low": 0.9728153569766815,
+    "ci_high": 1.0105179763566516,
+    "half_width": 0.01885130968998505
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 1.0,
+    "std": 0.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "half_width": 0.0
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.9916666666666666,
+    "std": 0.026352313834736504,
+    "ci_low": 0.9728153569766815,
+    "ci_high": 1.0105179763566516,
+    "half_width": 0.01885130968998505
+   }
+  },
+  "false_alarms_per_day": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.725,
+    "std": 0.2761340254296815,
+    "ci_low": 0.5274656179353981,
+    "ci_high": 0.9225343820646018,
+    "half_width": 0.1975343820646018
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.47000000000000003,
+    "std": 0.1858912465813158,
+    "ci_low": 0.33702141299856003,
+    "ci_high": 0.60297858700144,
+    "half_width": 0.13297858700143997
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 15.570000000000002,
+    "std": 3.2303422591284523,
+    "ci_low": 13.259152356283586,
+    "ci_high": 17.880847643716418,
+    "half_width": 2.310847643716417
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.725,
+    "std": 0.2761340254296815,
+    "ci_low": 0.5274656179353981,
+    "ci_high": 0.9225343820646018,
+    "half_width": 0.1975343820646018
+   }
+  },
+  "time_to_detect_min": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 34.0,
+    "std": 8.59990310022929,
+    "ci_low": 27.84799992657245,
+    "ci_high": 40.15200007342755,
+    "half_width": 6.152000073427551
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 115.0,
+    "std": 25.012496876561524,
+    "ci_low": 97.10713762378204,
+    "ci_high": 132.89286237621798,
+    "half_width": 17.892862376217966
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 8.520000000000346,
+    "std": 30.55505050087649,
+    "ci_low": -13.337766388084068,
+    "ci_high": 30.37776638808476,
+    "half_width": 21.857766388084414
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 18.770000000000348,
+    "std": 8.599903100229303,
+    "ci_low": 12.617999926572786,
+    "ci_high": 24.92200007342791,
+    "half_width": 6.152000073427561
+   }
+  },
+  "early_warning_share": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.5981313131313132,
+    "std": 0.1462278068846992,
+    "ci_low": 0.4935262416313989,
+    "ci_high": 0.7027363846312275,
+    "half_width": 0.10460507149991427
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "half_width": 0.0
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "half_width": 0.0
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.5981313131313132,
+    "std": 0.1462278068846992,
+    "ci_low": 0.4935262416313989,
+    "ci_high": 0.7027363846312275,
+    "half_width": 0.10460507149991427
+   }
+  },
+  "early_warning_precision": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.3897016090501364,
+    "std": 0.07563014784626888,
+    "ci_low": 0.33559906048872556,
+    "ci_high": 0.44380415761154723,
+    "half_width": 0.05410254856141083
+   },
+   "cloud_periodic": {
+    "n": 0,
+    "mean": null,
+    "std": null,
+    "ci_low": null,
+    "ci_high": null,
+    "half_width": null
+   },
+   "edge_sod": {
+    "n": 0,
+    "mean": null,
+    "std": null,
+    "ci_low": null,
+    "ci_high": null,
+    "half_width": null
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.3897016090501364,
+    "std": 0.07563014784626888,
+    "ci_low": 0.33559906048872556,
+    "ci_high": 0.44380415761154723,
+    "half_width": 0.05410254856141083
+   }
+  },
+  "fault_recall": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 1.0,
+    "std": 0.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "half_width": 0.0
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 1.0,
+    "std": 0.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "half_width": 0.0
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.0,
+    "std": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "half_width": 0.0
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 1.0,
+    "std": 0.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "half_width": 0.0
+   }
+  },
+  "urgent_aoi_min": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 15.25,
+    "std": 0.0,
+    "ci_low": 15.25,
+    "ci_high": 15.25,
+    "half_width": 0.0
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 15.25,
+    "std": 0.0,
+    "ci_low": 15.25,
+    "ci_high": 15.25,
+    "half_width": 0.0
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.02000000000038048,
+    "std": 3.453110571071666e-14,
+    "ci_low": 0.02000000000035578,
+    "ci_high": 0.020000000000405183,
+    "half_width": 2.470206494096422e-14
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.02000000000034912,
+    "std": 5.0442390373857424e-14,
+    "ci_low": 0.020000000000313035,
+    "ci_high": 0.020000000000385206,
+    "half_width": 3.6084312307607086e-14
+   }
+  },
+  "transmitted_share": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.9803219696969696,
+    "std": 0.000951221515443017,
+    "ci_low": 0.9796415068167895,
+    "ci_high": 0.9810024325771497,
+    "half_width": 0.0006804628801800434
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.2452083333333333,
+    "std": 0.0004227913042993216,
+    "ci_low": 0.24490588665401844,
+    "ci_high": 0.24551078001264817,
+    "half_width": 0.00030244667931486445
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.4798579545454545,
+    "std": 0.0034814787085463285,
+    "ci_low": 0.47736745470830605,
+    "ci_high": 0.48234845438260293,
+    "half_width": 0.0024904998371484467
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.1852272727272727,
+    "std": 0.0008032203693181436,
+    "ci_low": 0.18465268348906466,
+    "ci_high": 0.18580186196548076,
+    "half_width": 0.0005745892382080417
+   }
+  },
+  "soil_rmse": {
+   "cloud_raw": {
+    "n": 10,
+    "mean": 0.014665897175741238,
+    "std": 0.0004886621485182137,
+    "ci_low": 0.014316329333112271,
+    "ci_high": 0.015015465018370205,
+    "half_width": 0.0003495678426289668
+   },
+   "cloud_periodic": {
+    "n": 10,
+    "mean": 0.01462819789328193,
+    "std": 0.0005697759612580673,
+    "ci_low": 0.014220604724539898,
+    "ci_high": 0.015035791062023962,
+    "half_width": 0.0004075931687420323
+   },
+   "edge_sod": {
+    "n": 10,
+    "mean": 0.014689566377294771,
+    "std": 0.00048581938520271653,
+    "ci_low": 0.014342032125035585,
+    "ci_high": 0.015037100629553957,
+    "half_width": 0.00034753425225918585
+   },
+   "edge_drf": {
+    "n": 10,
+    "mean": 0.0062894639853661605,
+    "std": 0.0001566264062496313,
+    "ci_low": 0.00617742020399812,
+    "ci_high": 0.006401507766734201,
+    "half_width": 0.00011204378136804062
+   }
+  }
+ },
+ "tests": {
+  "f1": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.7869034946655009,
+     "std": 0.04738913536701503,
+     "ci_low": 0.7530033494127281,
+     "ci_high": 0.8208036399182738,
+     "half_width": 0.03390014525277287
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.8924353673487266,
+     "std": 0.029454570952905174,
+     "ci_low": 0.871364836605163,
+     "ci_high": 0.9135058980922903,
+     "half_width": 0.021070530743563656
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.6641471606022649,
+     "std": 0.05451137640527971,
+     "ci_low": 0.6251520710367817,
+     "ci_high": 0.703142250167748,
+     "half_width": 0.03899508956548319
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.7869034946655009,
+     "std": 0.04738913536701503,
+     "ci_low": 0.7530033494127281,
+     "ci_high": 0.8208036399182738,
+     "half_width": 0.03390014525277287
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.5,
+    "cloud_periodic": 1.0,
+    "edge_sod": 4.0,
+    "edge_drf": 2.5
+   },
+   "rank_order": [
+    "cloud_periodic",
+    "cloud_raw",
+    "edge_drf",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.001953125,
+     "a12": 0.02,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.96,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.98,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.04,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: cloud_periodic."
+  },
+  "precision": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.6550674734957476,
+     "std": 0.06548852106101251,
+     "ci_low": 0.6082198076929469,
+     "ci_high": 0.7019151392985482,
+     "half_width": 0.04684766580280062
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.8118481936839463,
+     "std": 0.0382542590232322,
+     "ci_low": 0.7844827453088866,
+     "ci_high": 0.8392136420590061,
+     "half_width": 0.02736544837505977
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.49943351554434035,
+     "std": 0.06167614970817129,
+     "ci_low": 0.4553130559169194,
+     "ci_high": 0.5435539751717613,
+     "half_width": 0.04412045962742093
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.6550674734957476,
+     "std": 0.06548852106101251,
+     "ci_low": 0.6082198076929469,
+     "ci_high": 0.7019151392985482,
+     "half_width": 0.04684766580280062
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.5,
+    "cloud_periodic": 1.0,
+    "edge_sod": 4.0,
+    "edge_drf": 2.5
+   },
+   "rank_order": [
+    "cloud_periodic",
+    "cloud_raw",
+    "edge_drf",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.96,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.04,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: cloud_periodic."
+  },
+  "recall": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.9916666666666666,
+     "std": 0.026352313834736504,
+     "ci_low": 0.9728153569766815,
+     "ci_high": 1.0105179763566516,
+     "half_width": 0.01885130968998505
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.9916666666666666,
+     "std": 0.026352313834736504,
+     "ci_low": 0.9728153569766815,
+     "ci_high": 1.0105179763566516,
+     "half_width": 0.01885130968998505
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 1.0,
+     "std": 0.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "half_width": 0.0
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.9916666666666666,
+     "std": 0.026352313834736504,
+     "ci_low": 0.9728153569766815,
+     "ci_high": 1.0105179763566516,
+     "half_width": 0.01885130968998505
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.55,
+    "cloud_periodic": 2.55,
+    "edge_sod": 2.35,
+    "edge_drf": 2.55
+   },
+   "rank_order": [
+    "edge_sod",
+    "cloud_periodic",
+    "cloud_raw",
+    "edge_drf"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 3.000000000000111,
+    "p_value": 0.3916251762710736,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 1.0,
+     "a12": 0.45,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 1.0,
+     "a12": 0.45,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.55,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    }
+   ],
+   "significant": false,
+   "verdict": "No statistically significant difference between the algorithms (Friedman p = 0.392)."
+  },
+  "false_alarms_per_day": {
+   "n": 10,
+   "higher_is_better": false,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.725,
+     "std": 0.2761340254296815,
+     "ci_low": 0.5274656179353981,
+     "ci_high": 0.9225343820646018,
+     "half_width": 0.1975343820646018
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.47000000000000003,
+     "std": 0.1858912465813158,
+     "ci_low": 0.33702141299856003,
+     "ci_high": 0.60297858700144,
+     "half_width": 0.13297858700143997
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 15.570000000000002,
+     "std": 3.2303422591284523,
+     "ci_low": 13.259152356283586,
+     "ci_high": 17.880847643716418,
+     "half_width": 2.310847643716417
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.725,
+     "std": 0.2761340254296815,
+     "ci_low": 0.5274656179353981,
+     "ci_high": 0.9225343820646018,
+     "half_width": 0.1975343820646018
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.45,
+    "cloud_periodic": 1.1,
+    "edge_sod": 4.0,
+    "edge_drf": 2.45
+   },
+   "rank_order": [
+    "cloud_periodic",
+    "cloud_raw",
+    "edge_drf",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 29.06896551724137,
+    "p_value": 2.1659334096868157e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.00390625,
+     "a12": 0.2,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.00390625,
+     "a12": 0.8,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: cloud_periodic."
+  },
+  "time_to_detect_min": {
+   "n": 10,
+   "higher_is_better": false,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 34.0,
+     "std": 8.59990310022929,
+     "ci_low": 27.84799992657245,
+     "ci_high": 40.15200007342755,
+     "half_width": 6.152000073427551
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 115.0,
+     "std": 25.012496876561524,
+     "ci_low": 97.10713762378204,
+     "ci_high": 132.89286237621798,
+     "half_width": 17.892862376217966
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 8.520000000000346,
+     "std": 30.55505050087649,
+     "ci_low": -13.337766388084068,
+     "ci_high": 30.37776638808476,
+     "half_width": 21.857766388084414
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 18.770000000000348,
+     "std": 8.599903100229303,
+     "ci_low": 12.617999926572786,
+     "ci_high": 24.92200007342791,
+     "half_width": 6.152000073427561
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.9,
+    "cloud_periodic": 4.0,
+    "edge_sod": 1.2,
+    "edge_drf": 1.9
+   },
+   "rank_order": [
+    "edge_sod",
+    "edge_drf",
+    "cloud_raw",
+    "cloud_periodic"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 26.75999999999999,
+    "p_value": 6.610389889099015e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.078125,
+     "a12": 0.1,
+     "magnitude": "large",
+     "p_holm": 0.140625,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.05,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_sod"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.0703125,
+     "a12": 0.835,
+     "magnitude": "large",
+     "p_holm": 0.140625,
+     "significant": false,
+     "better": null
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: edge_sod."
+  },
+  "early_warning_share": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.5981313131313132,
+     "std": 0.1462278068846992,
+     "ci_low": 0.4935262416313989,
+     "ci_high": 0.7027363846312275,
+     "half_width": 0.10460507149991427
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.5981313131313132,
+     "std": 0.1462278068846992,
+     "ci_low": 0.4935262416313989,
+     "ci_high": 0.7027363846312275,
+     "half_width": 0.10460507149991427
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 1.5,
+    "cloud_periodic": 3.5,
+    "edge_sod": 3.5,
+    "edge_drf": 1.5
+   },
+   "rank_order": [
+    "cloud_raw",
+    "edge_drf",
+    "cloud_periodic",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: cloud_raw, edge_drf (tied)."
+  },
+  "early_warning_precision": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.3897016090501364,
+     "std": 0.07563014784626888,
+     "ci_low": 0.33559906048872556,
+     "ci_high": 0.44380415761154723,
+     "half_width": 0.05410254856141083
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.3897016090501364,
+     "std": 0.07563014784626888,
+     "ci_low": 0.33559906048872556,
+     "ci_high": 0.44380415761154723,
+     "half_width": 0.05410254856141083
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 1.5,
+    "edge_drf": 1.5
+   },
+   "rank_order": [
+    "cloud_raw",
+    "edge_drf"
+   ],
+   "omnibus": {
+    "test": null,
+    "statistic": null,
+    "p_value": null,
+    "critical_difference": null
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    }
+   ],
+   "significant": false,
+   "verdict": "No statistically significant difference between the algorithms (Wilcoxon p = 1.000)."
+  },
+  "fault_recall": {
+   "n": 10,
+   "higher_is_better": true,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 1.0,
+     "std": 0.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "half_width": 0.0
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 1.0,
+     "std": 0.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "half_width": 0.0
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.0,
+     "std": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "half_width": 0.0
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 1.0,
+     "std": 0.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "half_width": 0.0
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.0,
+    "cloud_periodic": 2.0,
+    "edge_sod": 4.0,
+    "edge_drf": 2.0
+   },
+   "rank_order": [
+    "cloud_periodic",
+    "cloud_raw",
+    "edge_drf",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: cloud_periodic, cloud_raw, edge_drf (tied)."
+  },
+  "urgent_aoi_min": {
+   "n": 10,
+   "higher_is_better": false,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 15.25,
+     "std": 0.0,
+     "ci_low": 15.25,
+     "ci_high": 15.25,
+     "half_width": 0.0
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 15.25,
+     "std": 0.0,
+     "ci_low": 15.25,
+     "ci_high": 15.25,
+     "half_width": 0.0
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.02000000000038048,
+     "std": 3.453110571071666e-14,
+     "ci_low": 0.02000000000035578,
+     "ci_high": 0.020000000000405183,
+     "half_width": 2.470206494096422e-14
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.02000000000034912,
+     "std": 5.0442390373857424e-14,
+     "ci_low": 0.020000000000313035,
+     "ci_high": 0.020000000000385206,
+     "half_width": 3.6084312307607086e-14
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 3.5,
+    "cloud_periodic": 3.5,
+    "edge_sod": 2.0,
+    "edge_drf": 1.0
+   },
+   "rank_order": [
+    "edge_drf",
+    "edge_sod",
+    "cloud_periodic",
+    "cloud_raw"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 1.0,
+     "a12": 0.5,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_sod"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_sod"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 1.0,
+     "a12": 0.28,
+     "magnitude": "large",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: edge_drf."
+  },
+  "transmitted_share": {
+   "n": 10,
+   "higher_is_better": false,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.9803219696969696,
+     "std": 0.000951221515443017,
+     "ci_low": 0.9796415068167895,
+     "ci_high": 0.9810024325771497,
+     "half_width": 0.0006804628801800434
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.2452083333333333,
+     "std": 0.0004227913042993216,
+     "ci_low": 0.24490588665401844,
+     "ci_high": 0.24551078001264817,
+     "half_width": 0.00030244667931486445
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.4798579545454545,
+     "std": 0.0034814787085463285,
+     "ci_low": 0.47736745470830605,
+     "ci_high": 0.48234845438260293,
+     "half_width": 0.0024904998371484467
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.1852272727272727,
+     "std": 0.0008032203693181436,
+     "ci_low": 0.18465268348906466,
+     "ci_high": 0.18580186196548076,
+     "half_width": 0.0005745892382080417
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 4.0,
+    "cloud_periodic": 2.0,
+    "edge_sod": 3.0,
+    "edge_drf": 1.0
+   },
+   "rank_order": [
+    "edge_drf",
+    "cloud_periodic",
+    "edge_sod",
+    "cloud_raw"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 30.0,
+    "p_value": 1.3800570312932553e-06,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_sod"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 1.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_periodic"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: edge_drf."
+  },
+  "soil_rmse": {
+   "n": 10,
+   "higher_is_better": false,
+   "summaries": {
+    "cloud_raw": {
+     "n": 10,
+     "mean": 0.014665897175741238,
+     "std": 0.0004886621485182137,
+     "ci_low": 0.014316329333112271,
+     "ci_high": 0.015015465018370205,
+     "half_width": 0.0003495678426289668
+    },
+    "cloud_periodic": {
+     "n": 10,
+     "mean": 0.01462819789328193,
+     "std": 0.0005697759612580673,
+     "ci_low": 0.014220604724539898,
+     "ci_high": 0.015035791062023962,
+     "half_width": 0.0004075931687420323
+    },
+    "edge_sod": {
+     "n": 10,
+     "mean": 0.014689566377294771,
+     "std": 0.00048581938520271653,
+     "ci_low": 0.014342032125035585,
+     "ci_high": 0.015037100629553957,
+     "half_width": 0.00034753425225918585
+    },
+    "edge_drf": {
+     "n": 10,
+     "mean": 0.0062894639853661605,
+     "std": 0.0001566264062496313,
+     "ci_low": 0.00617742020399812,
+     "ci_high": 0.006401507766734201,
+     "half_width": 0.00011204378136804062
+    }
+   },
+   "mean_ranks": {
+    "cloud_raw": 2.5,
+    "cloud_periodic": 3.0,
+    "edge_sod": 3.5,
+    "edge_drf": 1.0
+   },
+   "rank_order": [
+    "edge_drf",
+    "cloud_raw",
+    "cloud_periodic",
+    "edge_sod"
+   ],
+   "omnibus": {
+    "test": "friedman",
+    "statistic": 21.0,
+    "p_value": 0.00010527618177149762,
+    "critical_difference": 1.4832311854364129
+   },
+   "pairwise": [
+    {
+     "a": "cloud_raw",
+     "b": "cloud_periodic",
+     "p_value": 0.6953125,
+     "a12": 0.47,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_sod",
+     "p_value": 0.001953125,
+     "a12": 0.56,
+     "magnitude": "small",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "cloud_raw"
+    },
+    {
+     "a": "cloud_raw",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_sod",
+     "p_value": 0.625,
+     "a12": 0.54,
+     "magnitude": "negligible",
+     "p_holm": 1.0,
+     "significant": false,
+     "better": null
+    },
+    {
+     "a": "cloud_periodic",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    },
+    {
+     "a": "edge_sod",
+     "b": "edge_drf",
+     "p_value": 0.001953125,
+     "a12": 0.0,
+     "magnitude": "large",
+     "p_holm": 0.01171875,
+     "significant": true,
+     "better": "edge_drf"
+    }
+   ],
+   "significant": true,
+   "verdict": "The algorithms differ significantly (Friedman p < 0.001). Best mean rank: edge_drf."
+  }
+ },
+ "highlight": [
+  "f1",
+  "transmitted_share"
+ ],
+ "samples": {
+  "f1": {
+   "cloud_raw": [
+    0.7918622848200313,
+    0.8045977011494253,
+    0.6896551724137931,
+    0.7659574468085107,
+    0.7837837837837839,
+    0.8421052631578948,
+    0.7714285714285715,
+    0.7575757575757575,
+    0.8620689655172413,
+    0.8
+   ],
+   "cloud_periodic": [
+    0.8328981723237598,
+    0.8958333333333334,
+    0.8872180451127819,
+    0.9032258064516129,
+    0.8666666666666666,
+    0.90625,
+    0.923076923076923,
+    0.8705882352941177,
+    0.9333333333333333,
+    0.9052631578947368
+   ],
+   "edge_sod": [
+    0.6417910447761194,
+    0.6887052341597797,
+    0.6493083807973963,
+    0.6192468619246861,
+    0.6666666666666666,
+    0.5714285714285715,
+    0.6969353007945517,
+    0.6273148148148148,
+    0.7606635071090048,
+    0.7194112235510579
+   ],
+   "edge_drf": [
+    0.7918622848200313,
+    0.8045977011494253,
+    0.6896551724137931,
+    0.7659574468085107,
+    0.7837837837837839,
+    0.8421052631578948,
+    0.7714285714285715,
+    0.7575757575757575,
+    0.8620689655172413,
+    0.8
+   ]
+  },
+  "precision": {
+   "cloud_raw": [
+    0.696969696969697,
+    0.6730769230769231,
+    0.5263157894736842,
+    0.6206896551724138,
+    0.6444444444444445,
+    0.7272727272727273,
+    0.627906976744186,
+    0.6097560975609756,
+    0.7575757575757576,
+    0.6666666666666666
+   ],
+   "cloud_periodic": [
+    0.7631578947368421,
+    0.8113207547169812,
+    0.7972972972972973,
+    0.8235294117647058,
+    0.7647058823529411,
+    0.8285714285714286,
+    0.8571428571428571,
+    0.7708333333333334,
+    0.875,
+    0.8269230769230769
+   ],
+   "edge_sod": [
+    0.4725274725274725,
+    0.5252100840336135,
+    0.4807228915662651,
+    0.4484848484848485,
+    0.5,
+    0.4,
+    0.5348432055749129,
+    0.45699831365935917,
+    0.6137667304015296,
+    0.5617816091954023
+   ],
+   "edge_drf": [
+    0.696969696969697,
+    0.6730769230769231,
+    0.5263157894736842,
+    0.6206896551724138,
+    0.6444444444444445,
+    0.7272727272727273,
+    0.627906976744186,
+    0.6097560975609756,
+    0.7575757575757576,
+    0.6666666666666666
+   ]
+  },
+  "recall": {
+   "cloud_raw": [
+    0.9166666666666666,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "cloud_periodic": [
+    0.9166666666666666,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "edge_sod": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "edge_drf": [
+    0.9166666666666666,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "false_alarms_per_day": {
+   "cloud_raw": [
+    0.5,
+    0.85,
+    1.35,
+    0.55,
+    0.8,
+    0.45,
+    0.8,
+    0.8,
+    0.4,
+    0.75
+   ],
+   "cloud_periodic": [
+    0.45,
+    0.5,
+    0.75,
+    0.3,
+    0.8,
+    0.3,
+    0.3,
+    0.55,
+    0.3,
+    0.45
+   ],
+   "edge_sod": [
+    14.4,
+    16.95,
+    21.55,
+    13.65,
+    19.5,
+    14.85,
+    13.35,
+    16.1,
+    10.1,
+    15.25
+   ],
+   "edge_drf": [
+    0.5,
+    0.85,
+    1.35,
+    0.55,
+    0.8,
+    0.45,
+    0.8,
+    0.8,
+    0.4,
+    0.75
+   ]
+  },
+  "time_to_detect_min": {
+   "cloud_raw": [
+    37.75,
+    35.25,
+    50.25,
+    25.25,
+    35.25,
+    25.25,
+    35.25,
+    35.25,
+    20.25,
+    40.25
+   ],
+   "cloud_periodic": [
+    97.75,
+    170.25,
+    120.25,
+    95.25,
+    105.25,
+    100.25,
+    145.25,
+    115.25,
+    90.25,
+    110.25
+   ],
+   "edge_sod": [
+    90.02000000000044,
+    -4.979999999999563,
+    20.020000000000284,
+    -9.979999999999563,
+    5.020000000000437,
+    -4.979999999999563,
+    5.020000000000285,
+    5.020000000000134,
+    -19.97999999999986,
+    0.020000000000436557
+   ],
+   "edge_drf": [
+    22.520000000000437,
+    20.020000000000437,
+    35.02000000000029,
+    10.020000000000437,
+    20.020000000000437,
+    10.020000000000437,
+    20.020000000000284,
+    20.020000000000135,
+    5.020000000000143,
+    25.020000000000437
+   ]
+  },
+  "early_warning_share": {
+   "cloud_raw": [
+    0.5,
+    0.75,
+    0.8181818181818182,
+    0.5555555555555556,
+    0.7272727272727273,
+    0.36363636363636365,
+    0.5833333333333334,
+    0.6,
+    0.4166666666666667,
+    0.6666666666666666
+   ],
+   "cloud_periodic": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "edge_sod": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "edge_drf": [
+    0.5,
+    0.75,
+    0.8181818181818182,
+    0.5555555555555556,
+    0.7272727272727273,
+    0.36363636363636365,
+    0.5833333333333334,
+    0.6,
+    0.4166666666666667,
+    0.6666666666666666
+   ]
+  },
+  "early_warning_precision": {
+   "cloud_raw": [
+    0.45714285714285713,
+    0.44,
+    0.3,
+    0.41935483870967744,
+    0.34782608695652173,
+    0.3076923076923077,
+    0.425,
+    0.2777777777777778,
+    0.5,
+    0.4222222222222222
+   ],
+   "edge_drf": [
+    0.45714285714285713,
+    0.44,
+    0.3,
+    0.41935483870967744,
+    0.34782608695652173,
+    0.3076923076923077,
+    0.425,
+    0.2777777777777778,
+    0.5,
+    0.4222222222222222
+   ]
+  },
+  "fault_recall": {
+   "cloud_raw": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "cloud_periodic": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "edge_sod": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "edge_drf": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "urgent_aoi_min": {
+   "cloud_raw": [
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25
+   ],
+   "cloud_periodic": [
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25,
+    15.25
+   ],
+   "edge_sod": [
+    0.02000000000042008,
+    0.02000000000041113,
+    0.020000000000397263,
+    0.02000000000038989,
+    0.020000000000393536,
+    0.02000000000041282,
+    0.020000000000342747,
+    0.02000000000037468,
+    0.02000000000031808,
+    0.020000000000344617
+   ],
+   "edge_drf": [
+    0.020000000000383697,
+    0.020000000000410665,
+    0.020000000000389002,
+    0.020000000000344676,
+    0.020000000000376793,
+    0.02000000000038359,
+    0.020000000000290567,
+    0.020000000000338296,
+    0.020000000000247726,
+    0.020000000000326187
+   ]
+  },
+  "transmitted_share": {
+   "cloud_raw": [
+    0.9792140151515152,
+    0.9816287878787879,
+    0.9787405303030303,
+    0.9804450757575758,
+    0.9793087121212121,
+    0.9810606060606061,
+    0.9803030303030303,
+    0.9812973484848485,
+    0.9805871212121212,
+    0.9806344696969697
+   ],
+   "cloud_periodic": [
+    0.24526515151515152,
+    0.24507575757575759,
+    0.24431818181818182,
+    0.24550189393939395,
+    0.24517045454545455,
+    0.24512310606060606,
+    0.24483901515151515,
+    0.24559659090909092,
+    0.2453598484848485,
+    0.24583333333333332
+   ],
+   "edge_sod": [
+    0.4799715909090909,
+    0.47495265151515154,
+    0.4804450757575758,
+    0.4831439393939394,
+    0.4790719696969697,
+    0.47892992424242425,
+    0.4747159090909091,
+    0.4798768939393939,
+    0.4809185606060606,
+    0.4865530303030303
+   ],
+   "edge_drf": [
+    0.18461174242424241,
+    0.1855587121212121,
+    0.1859375,
+    0.1858901515151515,
+    0.18475378787878788,
+    0.1843276515151515,
+    0.18385416666666668,
+    0.18517992424242424,
+    0.18607954545454544,
+    0.18607954545454544
+   ]
+  },
+  "soil_rmse": {
+   "cloud_raw": [
+    0.015360365484279659,
+    0.014570897857602835,
+    0.014338852330631601,
+    0.014536105469184223,
+    0.01421574696037139,
+    0.014746088138443799,
+    0.01437648962105395,
+    0.015644120365033657,
+    0.014137015359788072,
+    0.014733290171023206
+   ],
+   "cloud_periodic": [
+    0.01585088998515475,
+    0.014212066053343464,
+    0.013876282586963065,
+    0.014843636835643844,
+    0.014462857437559182,
+    0.01434193185833033,
+    0.014505364277185883,
+    0.014850934888049583,
+    0.015150958314368686,
+    0.014187056696220493
+   ],
+   "edge_sod": [
+    0.015389575503028252,
+    0.014607099184617403,
+    0.014368538018842334,
+    0.014538471401254579,
+    0.014247894292650203,
+    0.014759816009656323,
+    0.014393956967394103,
+    0.015651451530202358,
+    0.014159636240807693,
+    0.014779224624494464
+   ],
+   "edge_drf": [
+    0.006388754340138006,
+    0.006042381369853452,
+    0.006239154660882233,
+    0.006131756648347062,
+    0.006384985359553337,
+    0.006201660125847083,
+    0.0064626604758410856,
+    0.006301947309177552,
+    0.0065471633843260935,
+    0.006194176179695695
+   ]
+  }
+ }
+}

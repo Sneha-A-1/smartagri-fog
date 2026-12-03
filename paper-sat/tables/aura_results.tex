@@ -1,0 +1,22 @@
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Normal} & \multicolumn{2}{c}{Monsoon} & \multicolumn{2}{c}{Heat wave} & \multicolumn{2}{c}{Cloud outage} & \multicolumn{2}{c}{Fog failure} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Algorithm & Urg. & Stale & Urg. & Stale & Urg. & Stale & Urg. & Stale & Urg. & Stale \\
+\midrule
+\textbf{AURA (proposed)} & 99.93 & 1.04 & 99.86 & \textbf{1.10} & 99.94 & \textbf{1.05} & 93.93 & 4.43 & 99.88 & 1.06 \\
+\quad without data age & 99.96 & 1.92$^{\triangledown}$ & 99.85 & 1.94$^{\triangledown}$ & 99.97$^{\blacktriangle}$ & 1.81$^{\triangledown}$ & \textbf{94.93} & 5.29$^{\triangledown}$ & 99.92$^{\blacktriangle}$ & 2.26$^{\triangledown}$ \\
+\quad without reservation & 99.98$^{\blacktriangle}$ & 1.05 & 99.87 & 1.18$^{\triangledown}$ & 99.85$^{\triangledown}$ & 1.28$^{\triangledown}$ & 94.32 & 4.36 & 99.71$^{\triangledown}$ & 1.50$^{\triangledown}$ \\
+\quad static 30\% reservation & 99.94 & 1.04 & \textbf{99.88} & 1.11$^{\triangledown}$ & 99.88$^{\triangledown}$ & 1.14$^{\triangledown}$ & 94.23 & 4.32 & 99.75$^{\triangledown}$ & 1.26$^{\triangledown}$ \\
+\quad without reliability & 99.94 & 1.04 & 99.86 & \textbf{1.10} & 99.93 & \textbf{1.05} & 94.60 & \textbf{4.11} & 99.89 & 1.07$^{\triangledown}$ \\
+\quad single tier & 97.46$^{\triangledown}$ & 1.26$^{\triangledown}$ & 98.72$^{\triangledown}$ & 1.13$^{\triangledown}$ & 99.01$^{\triangledown}$ & 1.09$^{\triangledown}$ & 86.67$^{\triangledown}$ & 9.13$^{\triangledown}$ & 92.83$^{\triangledown}$ & 2.30$^{\triangledown}$ \\
+\midrule
+MCT & 99.99$^{\blacktriangle}$ & 2.66$^{\triangledown}$ & 70.91$^{\triangledown}$ & 12.48$^{\triangledown}$ & 68.38$^{\triangledown}$ & 10.03$^{\triangledown}$ & 56.46$^{\triangledown}$ & 41.67$^{\triangledown}$ & 99.90 & 3.19$^{\triangledown}$ \\
+MCT + AURA queue & 99.98$^{\blacktriangle}$ & 2.02$^{\triangledown}$ & 77.60$^{\triangledown}$ & 8.98$^{\triangledown}$ & 81.11$^{\triangledown}$ & 6.17$^{\triangledown}$ & 55.94$^{\triangledown}$ & 41.79$^{\triangledown}$ & 99.97$^{\blacktriangle}$ & 2.21$^{\triangledown}$ \\
+Edge-ward & \textbf{100.00}$^{\blacktriangle}$ & 1.00$^{\blacktriangle}$ & 99.75 & 1.92$^{\triangledown}$ & 99.98$^{\blacktriangle}$ & 1.43$^{\triangledown}$ & 67.44$^{\triangledown}$ & 19.99$^{\triangledown}$ & \textbf{100.00}$^{\blacktriangle}$ & 1.00$^{\blacktriangle}$ \\
+Cloud-only & \textbf{100.00}$^{\blacktriangle}$ & \textbf{0.93}$^{\blacktriangle}$ & 74.82$^{\triangledown}$ & 9.28$^{\triangledown}$ & 99.82 & 1.92$^{\triangledown}$ & 50.01$^{\triangledown}$ & 50.46$^{\triangledown}$ & \textbf{100.00}$^{\blacktriangle}$ & \textbf{0.93}$^{\blacktriangle}$ \\
+Least loaded & 99.94 & 1.34$^{\triangledown}$ & 98.45$^{\triangledown}$ & 2.40$^{\triangledown}$ & 99.79$^{\triangledown}$ & 1.57$^{\triangledown}$ & 67.43$^{\triangledown}$ & 19.99$^{\triangledown}$ & 99.93$^{\blacktriangle}$ & 1.34$^{\triangledown}$ \\
+DQN & \textbf{100.00}$^{\blacktriangle}$ & 1.12$^{\triangledown}$ & 95.53$^{\triangledown}$ & 3.32$^{\triangledown}$ & 99.94 & 1.31$^{\triangledown}$ & 53.36$^{\triangledown}$ & 44.59$^{\triangledown}$ & \textbf{100.00}$^{\blacktriangle}$ & 1.48$^{\triangledown}$ \\
+PPO & 99.99$^{\blacktriangle}$ & 1.96$^{\triangledown}$ & 99.38 & 2.37$^{\triangledown}$ & \textbf{100.00}$^{\blacktriangle}$ & 1.56$^{\triangledown}$ & 51.19$^{\triangledown}$ & 43.92$^{\triangledown}$ & \textbf{100.00}$^{\blacktriangle}$ & 1.28$^{\triangledown}$ \\
+\bottomrule
+\end{tabular}

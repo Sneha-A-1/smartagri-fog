@@ -1,0 +1,15 @@
+\section{Conclusions}\label{sec:conclusion}
+
+This paper presented a freshness-aware cloud--fog--edge framework for smart agriculture: an edge data-retrieval layer
+that cleans, reduces and time-stamps sensor streams at the farm gateway, an effective deadline that bounds the age of the
+data behind every decision, and AURA, a two-tier scheduler with decision-value placement, windowed planning and
+anticipatory reservation. In 1,950 paired simulations across five agricultural scenarios, AURA kept 93.9\% of urgent
+decisions on time during a cloud outage, where the best of seven baselines kept 67.4\%, and matched the strong baselines
+within 0.12 percentage points when the cloud was available. The data-age deadline alone cut stale decisions by
+16--53\%, and the edge retrieval layer delivered data minutes rather than a quarter of an hour old while transmitting a fifth of
+the readings. The strategic tier traded cloud cost for energy rather than lowering both, and a 60\% static reservation
+matched anticipatory reservation; we report both as they are.
+
+Future work will profile the task classes on real edge hardware, add link contention and failures to the network model,
+add preemption and a cost or energy budget to AURA, replace the trend predictor of the retrieval layer with one that uses
+weather forecasts, and test the framework with soil sensors and gateways on partner farms.
